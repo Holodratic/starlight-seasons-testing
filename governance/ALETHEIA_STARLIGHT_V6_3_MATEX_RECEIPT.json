@@ -1,0 +1,48 @@
+{
+  "schema_version": "ALETHEIA-COC-v2.0",
+  "gov_schemas": [
+    "SCH-01",
+    "SCH-02",
+    "SCH-03",
+    "SCH-04",
+    "SCH-05"
+  ],
+  "is_partial": false,
+  "source_notebook": "ALETHEIA_STARLIGHT_V6_3_MATEX_ENCRYPTED_REPO_PUSH_V1_5_TRL5.ipynb",
+  "custody_stage": "02_Verified_Promoted",
+  "timestamp_utc": "2026-12-26T23:40:52.893674+00:00",
+  "predecessor_seal": "0xf9dc7cc2f08b96fc",
+  "aud13_seal": "0x43d7b64350df2892",
+  "lh13_holonomy_mod256": 0,
+  "cpp_sha256": "911790b61752ea7917a62486c095705703cc533d6f448e709ad22fb6fcd8065f",
+  "stripped_so_sha256": "7f2fe040d1dbcbbe53a89245c5e937ad130c3866710459e01e986174f05ba602",
+  "lean_sha256": "86a5743d435a52e5f69df9984ca75965826214cb5012f1810031d529e285beba",
+  "axiom_audit_passed": true,
+  "reg13_envelope": {
+    "n_total": 2400,
+    "n_pos": 1200,
+    "n_neg": 1200,
+    "tp": 1200,
+    "null_control_fp": 0,
+    "mba_exact": 400,
+    "sl2_det_exact": 400,
+    "cff_det_exact": 400,
+    "lh13_closed": 1200,
+    "invoked_kernels_count": 6
+  },
+  "verity_checks": {
+    "isa_zero_fp_zero_div": true,
+    "stripped_binary_no_leaked_zf_syms": true,
+    "all_6_kernels_invoked": true,
+    "reg13_null_control_zero_fp": true,
+    "z3_6_unsat_2_sat": true,
+    "lean_6_bare_init_zero_choice": true,
+    "aes_gcm_roundtrip_and_wrong_pwd_blocked": true,
+    "zero_plaintext_leak_in_enc_payload": true,
+    "zero_math_random_in_game_client": true,
+    "dual_eulas_complete": true,
+    "lh13_holonomy_zero": true,
+    "secrets_logged_zero": true
+  },
+  "secrets_logged": 0
+}
