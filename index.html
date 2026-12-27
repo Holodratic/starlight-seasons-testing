@@ -1,33 +1,49 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Starlight Seasons v6.3 — EULA & Encrypted Tester Gate</title>
-<style>body{margin:0;background:#050912;color:#e2e8f0;font-family:system-ui,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:20px}.card{max-width:640px;width:100%;background:#0b1324;border:1px solid #1e3a5f;border-radius:16px;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.6)}h1{margin:0 0 8px;font-size:22px;color:#5eead4}.box{background:#060b16;border:1px solid #1e293b;border-radius:10px;padding:12px;margin:10px 0;font-size:13px;line-height:1.5}label{display:flex;gap:8px;align-items:flex-start;margin-top:8px;cursor:pointer}input[type=password]{width:100%;padding:10px;border-radius:8px;border:1px solid #334155;background:#020617;color:#f8fafc;margin-top:8px;box-sizing:border-box}button{margin-top:14px;width:100%;padding:12px;border:0;border-radius:10px;background:linear-gradient(135deg,#2dd4bf,#fbbf24);color:#06101a;font-weight:800;font-size:15px;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}#err{color:#f87171;font-size:13px;margin-top:8px;min-height:18px}iframe{position:fixed;inset:0;width:100%;height:100%;border:0;display:none;background:#050912}</style></head>
-<body><div class="card" id="gate"><h1>Starlight Seasons v6.3 — Public Testing Package</h1>
-<div class="box"><strong>EULA 1 (Required): Player &amp; Guardian Game License</strong><br/>Strictly anonymized game analytics (&lt;=1,024 B) are shared for stability and balance. <strong>No personal or private data is ever shared into the network.</strong>
-<label><input type="checkbox" id="e1"/> I agree to EULA 1 (Zero-PII anonymous game analytics only).</label></div>
-<div class="box"><strong>EULA 2 (Optional — Default OFF): Network Asset Testing Telemetry</strong><br/>Optional, revocable anonymized protocol testing metrics. Zero personal or private data ever.
-<label><input type="checkbox" id="e2"/> Optional: Opt in to EULA 2 network asset testing.</label></div>
-<div class="box"><strong>Tester Access Password</strong><br/>Payload is AES-256-GCM encrypted. Enter the tester password provided by the creator to unlock locally in memory.
-<input type="password" id="pw" placeholder="Enter tester password" autocomplete="off"/></div>
-<button id="btn" disabled>Accept EULA &amp; Decrypt Starlight Seasons</button><div id="err"></div></div>
-<iframe id="gameFrame" sandbox="allow-scripts allow-forms"></iframe>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Starlight Seasons v7.4 — Family Alpha Play & Parent Onboarding</title>
+<style>
+  :root{--bg:#070f1d;--panel:#0f1b33;--card:#152544;--border:rgba(186,230,253,.24);--text:#f8fafc;--muted:#94a3b8;--gold:#fcd34d;--emerald:#34d399;--sky:#38bdf8}
+  *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at top,#13284d,var(--bg) 68%);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:24px}
+  .wrap{max-width:960px;margin:0 auto;display:grid;gap:16px}
+  .hero{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:22px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px}
+  .hero h1{margin:0;color:var(--gold);font-size:22px}.hero p{margin:6px 0 0;color:var(--muted);font-size:13px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px}
+  .card h2{margin:0;font-size:15.5px;color:var(--gold)}label{font-size:11.5px;color:var(--muted);font-weight:600}
+  input,select{width:100%;padding:9px 11px;border-radius:9px;background:var(--card);border:1px solid var(--border);color:var(--text);font-size:13px}
+  .btn{padding:10px 15px;border-radius:9px;border:1px solid var(--sky);background:rgba(56,189,248,.2);color:var(--text);font-weight:700;font-size:13px;cursor:pointer;text-decoration:none;text-align:center}
+  .btn.green{border-color:var(--emerald);background:rgba(52,211,153,.22);color:#ecfdf5}.btn.gold{border-color:var(--gold);background:rgba(252,211,77,.2);color:#fef3c7}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div>
+      <h1>✨ Starlight Seasons v7.4 — Family Alpha</h1>
+      <p>Zero Child PII (COPPA) · $0 Cash Shop · Formal Lean 4.14.0 &amp; Z3 Verified Gameplay · Tri-Metal Living Exchange &amp; Lineage Forge</p>
+    </div>
+    <a class="btn green" href="./play.html#slot=SLS-SLOT-01&title=Starlit%20Wayfarer">▶ Play v7.4 Now (Instant Local)</a>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <h2>👨‍👩‍👧 Pick an Anonymous Explorer Slot</h2>
+      <p style="margin:0;font-size:12.5px;color:var(--muted)">Children never enter real names, emails, or passwords. Pick a fantasy title to jump straight into the valley.</p>
+      <label>Explorer Fantasy Title</label>
+      <select id="sel-t"><option>Starlit Wayfarer</option><option>Emerald Sprout</option><option>Highland Mason</option><option>Singing Glider</option><option>Solstice Keeper</option><option>Meadow Walker</option></select>
+      <button class="btn gold" id="go-play">✨ Launch Starlight Seasons v7.4</button>
+    </div>
+    <div class="card">
+      <h2>📧 Alpha Tester Feedback (Positive &amp; Negative)</h2>
+      <p style="margin:0;font-size:12.5px;color:var(--muted)">Send honest feedback — both what sparked wonder and anything confusing, slow, or broken — to <b>kris@holodratic.com</b> (subject: <code>Starlight Alpha Feedback</code>). Never include children's names or photos.</p>
+      <a class="btn" href="https://github.com/Holodratic/starlight-seasons-testing">View Formal Proofs &amp; Release Manifest</a>
+    </div>
+  </div>
+</div>
 <script>
-const e1=document.getElementById('e1'),pw=document.getElementById('pw'),btn=document.getElementById('btn'),err=document.getElementById('err');
-const sync=()=>{btn.disabled=!(e1.checked&&pw.value.length>=8);};
-e1.onchange=sync;pw.oninput=sync;
-const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-btn.onclick=async()=>{
-  err.textContent='Deriving key & verifying AES-256-GCM tag...';
-  try{
-    const pkg=await (await fetch('./payload/starlight_v6_3.enc.json')).json();
-    const enc=new TextEncoder();
-    const baseKey=await crypto.subtle.importKey('raw',enc.encode(pw.value),'PBKDF2',false,['deriveKey']);
-    const aesKey=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(pkg.salt_b64),iterations:pkg.iterations,hash:'SHA-256'},baseKey,{name:'AES-GCM',length:256},false,['decrypt']);
-    const plainBuf=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(pkg.iv_b64),additionalData:enc.encode(pkg.aad_utf8)},aesKey,b64(pkg.ciphertext_b64));
-    const html=new TextDecoder().decode(plainBuf);
-    pw.value='';
-    document.getElementById('gate').style.display='none';
-    const fr=document.getElementById('gameFrame');fr.style.display='block';fr.srcdoc=html;
-  }catch(e){err.textContent='Decryption failed: invalid password or tampered package.';}
-};
-</script></body></html>
+document.getElementById('go-play').onclick=()=>{const t=document.getElementById('sel-t').value;location.href='./play.html#slot=SLS-SLOT-01&title='+encodeURIComponent(t);};
+</script>
+</body>
+</html>
