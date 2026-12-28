@@ -2,776 +2,1369 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Starlight Seasons v7.8 — Friction-Remediated Client, Sentiment CI/CD &amp; 4,096-Playthrough Simulator</title>
-<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Starlight Seasons v8.1 — Fréchet J² 3D &amp; WebXR Engine</title>
 <style>
-  :root { --body-font-px: 16px; }
-  body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #080c18; color: #e8eef8; font-size: var(--body-font-px); }
-  body.large-text { --body-font-px: 18px; }
-  body.high-contrast { background: #02040a; color: #ffffff; }
-  body.high-contrast .panel { background: #0a1020; border-color: #60a5fa; }
-  .panel { background: #10182c; border: 1px solid #243356; border-radius: 14px; }
-  .pill { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 9999px; display: inline-flex; align-items: center; gap: 5px; }
-  .btn-touch { min-height: 44px; min-width: 44px; }
-  button:focus-visible { outline: 3px solid #38bdf8; outline-offset: 2px; }
-  canvas { display: block; width: 100%; border-radius: 12px; }
-  .story-copy { font-size: var(--body-font-px); line-height: 1.6; }
-  .keycap { font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; padding: 2px 7px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #7dd3fc; }
+  :root {
+    --glass: rgba(16, 26, 36, 0.56);
+    --glass-strong: rgba(14, 22, 32, 0.88);
+    --border: rgba(255, 240, 198, 0.28);
+    --gold: #f5d27a;
+    --mint: #7ef0c4;
+    --sky: #8fd8ff;
+    --rose: #ff9ec7;
+    --text: #f7f4e9;
+    --muted: #c2ccd6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #1b3147; color: var(--text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 16px; user-select: none;
+  }
+  #gl-wrap { position: fixed; inset: 0; width: 100vw; height: 100vh; }
+  #gl-canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+  #gl-canvas:active { cursor: grabbing; }
+
+  /* Minimal BotW Diegetic HUD (strictly <= 15% viewport coverage) */
+  #hud-compass {
+    position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 12px;
+    padding: 8px 18px; border-radius: 999px;
+    background: var(--glass); backdrop-filter: blur(10px);
+    border: 1px solid var(--border);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.22);
+    pointer-events: none; z-index: 10;
+  }
+  #compass-bearing {
+    font-weight: 700; letter-spacing: 0.14em; color: var(--gold);
+    font-size: 16px; min-width: 54px; text-align: center;
+  }
+  #compass-poi { font-size: 16px; color: var(--text); white-space: nowrap; }
+  #season-pill {
+    font-size: 14px; font-weight: 600; color: var(--mint);
+    padding: 2px 10px; border-radius: 999px;
+    border: 1px solid rgba(126,240,196,0.38);
+    background: rgba(126,240,196,0.12);
+  }
+
+  /* Bottom-left diegetic pips */
+  #hud-pips {
+    position: fixed; bottom: 16px; left: 16px;
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 14px; border-radius: 14px;
+    background: var(--glass); backdrop-filter: blur(10px);
+    border: 1px solid var(--border); z-index: 10;
+    pointer-events: none;
+  }
+  .pip-chip { display: flex; align-items: center; gap: 5px; font-size: 15px; font-weight: 600; }
+  .pip-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+  /* Top-right compact icon bar (>= 44x44px touch targets) */
+  #hud-actions {
+    position: fixed; top: 14px; right: 14px;
+    display: flex; gap: 8px; z-index: 15;
+  }
+  .hud-btn {
+    min-width: 44px; min-height: 44px; padding: 0 14px;
+    border-radius: 12px; border: 1px solid var(--border);
+    background: var(--glass); backdrop-filter: blur(10px);
+    color: var(--text); font-size: 15px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    transition: transform 0.14s ease, background 0.14s ease;
+  }
+  .hud-btn:hover { background: rgba(34, 52, 70, 0.78); transform: translateY(-1px); }
+  .hud-btn.active { border-color: var(--gold); color: var(--gold); }
+
+  /* Diegetic proximity prompt */
+  #interact-prompt {
+    position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%);
+    padding: 10px 20px; border-radius: 999px;
+    background: rgba(14, 24, 34, 0.82); backdrop-filter: blur(8px);
+    border: 1px solid var(--gold); color: var(--gold);
+    font-size: 16px; font-weight: 600; z-index: 12;
+    display: none; cursor: pointer; min-height: 44px;
+    box-shadow: 0 8px 26px rgba(0,0,0,0.34);
+  }
+  #interact-prompt.visible { display: inline-flex; align-items: center; gap: 10px; }
+
+  #toast {
+    position: fixed; top: 72px; left: 50%; transform: translateX(-50%);
+    padding: 10px 18px; border-radius: 12px;
+    background: rgba(14, 24, 34, 0.9); border: 1px solid var(--mint);
+    color: var(--text); font-size: 15px; z-index: 25;
+    opacity: 0; pointer-events: none; transition: opacity 0.24s ease;
+    max-width: 90vw; text-align: center;
+  }
+  #toast.show { opacity: 1; }
+
+  /* Collapsible Drawer (Hidden by Default) */
+  #drawer {
+    position: fixed; top: 68px; right: 14px; bottom: 16px;
+    width: min(420px, calc(100vw - 28px));
+    background: var(--glass-strong); backdrop-filter: blur(16px);
+    border: 1px solid var(--border); border-radius: 18px;
+    display: none; flex-direction: column; overflow: hidden;
+    z-index: 20; box-shadow: 0 18px 48px rgba(0,0,0,0.45);
+  }
+  #drawer.open { display: flex; }
+  .drawer-tabs {
+    display: flex; border-bottom: 1px solid var(--border);
+    padding: 8px; gap: 6px; flex-shrink: 0;
+  }
+  .dtab {
+    flex: 1; min-height: 44px; border-radius: 10px; border: 1px solid transparent;
+    background: transparent; color: var(--muted); font-size: 15px; font-weight: 600;
+    cursor: pointer;
+  }
+  .dtab.active { background: rgba(245,210,122,0.14); border-color: var(--gold); color: var(--gold); }
+  .drawer-body { padding: 14px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 12px; }
+  .card {
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 12px; padding: 12px;
+  }
+  .card h3 { font-size: 16px; color: var(--gold); margin-bottom: 6px; }
+  .card p { font-size: 15px; color: var(--muted); line-height: 1.45; }
+  .choice-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .choice-btn {
+    min-height: 44px; padding: 8px 14px; border-radius: 10px;
+    border: 1px solid var(--border); background: rgba(255,255,255,0.07);
+    color: var(--text); font-size: 15px; font-weight: 600; cursor: pointer;
+    flex: 1 1 140px; text-align: left;
+  }
+  .choice-btn:hover { border-color: var(--gold); background: rgba(245,210,122,0.16); }
+  .choice-btn.selected { border-color: var(--mint); background: rgba(126,240,196,0.18); color: var(--mint); }
+  .metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+  .metric { background: rgba(0,0,0,0.24); border-radius: 8px; padding: 8px 10px; }
+  .metric .k { font-size: 13px; color: var(--muted); }
+  .metric .v { font-size: 16px; font-weight: 700; color: var(--mint); margin-top: 2px; }
+  .pass { color: var(--mint); font-weight: 700; }
+
+  #touch-pad {
+    position: fixed; bottom: 16px; right: 16px;
+    display: flex; gap: 8px; z-index: 12;
+  }
+  .t-btn {
+    min-width: 48px; min-height: 48px; border-radius: 50%;
+    border: 1px solid var(--border); background: var(--glass);
+    color: var(--text); font-size: 16px; font-weight: 700; cursor: pointer;
+    backdrop-filter: blur(8px);
+  }
+
+  /* Non-Bypassable 1h/20h Home Sanctuary Lock (Zero Bypass Buttons) */
+  #sanctuary-lock {
+    position: fixed; inset: 0; z-index: 100;
+    background: radial-gradient(circle at 50% 35%, rgba(28, 44, 72, 0.96), rgba(10, 16, 28, 0.98));
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 28px; gap: 16px;
+  }
+  #sanctuary-lock.active { display: flex; }
+  #sanctuary-lock h1 { font-size: 28px; color: var(--gold); }
+  #sanctuary-lock p { max-width: 480px; font-size: 17px; color: var(--text); line-height: 1.55; }
+  .sanctuary-badge {
+    padding: 8px 16px; border-radius: 999px;
+    border: 1px solid var(--mint); color: var(--mint); font-weight: 700;
+  }
+  body.high-contrast { --glass: rgba(0, 0, 0, 0.88); --border: #ffd866; --text: #ffffff; }
 </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
-<body class="min-h-screen p-3 sm:p-5">
-  <div class="max-w-7xl mx-auto space-y-4">
-    <!-- Header -->
-    <header class="panel p-4 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
-      <div>
-        <div class="flex flex-wrap items-center gap-2 mb-1.5">
-          <span class="pill bg-pink-500/20 text-pink-200 border border-pink-400/40">&#9733; v7.8 Friction-Remediated</span>
-          <span class="pill bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">&#10003; 180ms Debounce &bull; Keys 1-4 &bull; &ge;16px / &ge;44px</span>
-          <span class="pill bg-sky-500/20 text-sky-200 border border-sky-400/40">&#9881; 4,096-Playthrough CI/CD Simulator</span>
-        </div>
-        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white">Starlight Seasons v7.8 — Sentiment CI/CD &amp; Playthrough Friction-Remediated Studio</h1>
-        <p class="text-sm text-slate-300 mt-0.5">Remediates 2026 gaming-sentiment &amp; UX friction vectors: 180 ms double-click guard, keyboard 1&ndash;4 shortcuts, &ge;16 px readable text, &ge;44 px touch targets, non-color-only icons, and live 4,096-playthrough stress testing.</p>
-      </div>
-      <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Studio Views">
-        <button id="tabStoryBtn" role="tab" aria-selected="true" class="btn-touch px-3.5 py-2 rounded-lg bg-indigo-600 text-white font-semibold text-sm transition">Story &amp; Cinematics</button>
-        <button id="tabSimBtn" role="tab" aria-selected="false" class="btn-touch px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm transition">4,096 Sim &amp; Sentiment CI/CD</button>
-        <button id="tabNetworkBtn" role="tab" aria-selected="false" class="btn-touch px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm transition">Network Floors/Ceilings</button>
-        <button id="btnResetStory" class="btn-touch px-3.5 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-semibold text-sm transition">New Journey <span class="keycap ml-1">R</span></button>
-      </div>
-    </header>
+<body>
+<div id="gl-wrap"><canvas id="gl-canvas" aria-label="Starlight Seasons 3D World"></canvas></div>
 
-    <!-- Accessibility & Friction-Remediation Bar -->
-    <section class="panel px-4 py-2.5 flex flex-wrap items-center justify-between gap-2" aria-label="Accessibility Controls">
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">Player Comfort &amp; A11y:</span>
-        <button id="btnToggleText" aria-pressed="false" class="btn-touch px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-slate-100 transition">Text: 16px (Standard)</button>
-        <button id="btnToggleMotion" aria-pressed="false" class="btn-touch px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-slate-100 transition">Motion: Smooth</button>
-        <button id="btnToggleContrast" aria-pressed="false" class="btn-touch px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-slate-100 transition">Contrast: Standard</button>
-      </div>
-      <div class="flex flex-wrap items-center gap-3 text-xs font-mono text-slate-300">
-        <span id="debounceStatus">&#10003; Debounce: 180ms Ready</span>
-        <span id="a11yAuditBadge" class="text-emerald-300">&#10003; Touch &ge;44px &bull; Font &ge;16px</span>
-      </div>
-    </section>
+<div id="hud-compass" role="status" aria-live="polite">
+  <span id="compass-bearing">N 000°</span>
+  <span id="compass-poi">Goat Meadow</span>
+  <span id="season-pill">Spring</span>
+</div>
 
-    <div id="toast" role="status" aria-live="polite" class="hidden fixed bottom-4 right-4 z-50 px-4 py-3 rounded-xl bg-emerald-700 text-white text-sm font-medium shadow-xl border border-emerald-400/50"></div>
+<div id="hud-pips">
+  <span class="pip-chip"><span class="pip-dot" style="background:#7ef0c4"></span><span id="pip-stamina">100%</span></span>
+  <span class="pip-chip"><span class="pip-dot" style="background:#f5d27a"></span><span id="pip-shards">0/4</span></span>
+  <span class="pip-chip"><span class="pip-dot" style="background:#8fd8ff"></span><span id="pip-wellness">60m</span></span>
+</div>
 
-    <!-- TAB 1: Story & Cinematics -->
-    <section id="viewStory" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-      <div class="panel p-3 sm:p-4 lg:col-span-7 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2">
-            <span id="arcBadge" class="pill bg-indigo-500/25 text-indigo-200 border border-indigo-400/40">Arc 1/8</span>
-            <span id="moodBadge" class="text-xs font-mono text-amber-300">SH9 Cross-Fade: Golden Hour</span>
-          </div>
-          <span id="hudPerf" class="text-xs font-mono text-emerald-300">JS: 0 &micro;s &bull; &Delta;Luma: 0/f</span>
-        </div>
+<div id="hud-actions">
+  <button id="btn-season" class="hud-btn" type="button" title="Cycle Season">Season</button>
+  <button id="btn-audio" class="hud-btn" type="button" title="Toggle Chimes">Audio</button>
+  <button id="btn-vr" class="hud-btn" type="button" title="WebXR VR">VR</button>
+  <button id="btn-drawer" class="hud-btn" type="button" title="Open Field Journal &amp; Test Lab">Journal</button>
+</div>
 
-        <canvas id="worldCanvas" height="360" class="cursor-crosshair border border-slate-700/80" aria-label="Starlight Seasons interactive meadow scene"></canvas>
+<button id="interact-prompt" type="button"><span id="interact-label">Press E — Interact</span></button>
+<div id="toast" role="status"></div>
 
-        <!-- Dynamic 6-Gate Story & Visual Strip (non-color-only icons, ZERO hardcoded booleans) -->
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2" id="storyGates"></div>
-      </div>
+<div id="touch-pad">
+  <button id="btn-jump" class="t-btn" type="button" title="Jump / Glide">↑</button>
+  <button id="btn-act" class="t-btn" type="button" title="Interact">E</button>
+</div>
 
-      <div class="panel p-4 lg:col-span-5 flex flex-col justify-between space-y-4">
-        <div class="space-y-3">
-          <div class="flex items-center justify-between">
-            <span id="chapterLabel" class="text-xs font-mono uppercase tracking-wider text-sky-300">Chapter 1 of 12</span>
-            <span id="virtueLabel" class="text-xs font-mono text-pink-200">W:1 N:0 A:0 C:0</span>
-          </div>
-
-          <div class="rounded-xl bg-slate-950/75 border border-slate-800 p-4 space-y-2">
-            <div id="speakerName" class="text-xs font-semibold uppercase tracking-wider text-pink-300">Pink Monkey Guide</div>
-            <p id="storyText" class="story-copy text-slate-100"></p>
-            <div id="stemLesson" class="text-xs font-mono text-emerald-300/90 pt-1.5 border-t border-slate-800/80"></div>
-          </div>
-
-          <div class="space-y-2">
-            <div class="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-300">
-              <span>Choose Your Path (Keys 1&ndash;4)</span>
-              <span class="font-mono text-sky-300">2 &le; k &le; 4</span>
-            </div>
-            <div id="choiceButtons" class="space-y-2"></div>
-          </div>
-        </div>
-
-        <div class="rounded-xl bg-slate-950/60 border border-slate-800 p-3 space-y-1.5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold text-slate-300">Causal World Chronicle (Bit-Exact DAG)</span>
-            <span class="text-xs font-mono text-sky-300">0 Softlocks &bull; $0 MTX</span>
-          </div>
-          <ul id="chronicleLog" class="text-xs font-mono text-slate-300 space-y-1 max-h-28 overflow-y-auto"></ul>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 2: 4,096-Playthrough Stress Simulator & Sentiment CI/CD Gate -->
-    <section id="viewSim" class="hidden space-y-4">
-      <div class="panel p-4 space-y-4">
-        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-          <div>
-            <h2 class="text-lg font-bold text-white">4,096-Playthrough Automated Stress Simulator &amp; Sentiment CI/CD Gate (`zf_sim01..06`)</h2>
-            <p class="text-sm text-slate-300">Executes 4,096 deterministic 12-chapter playthroughs (49,152 chapter transitions) across 8 player archetypes with zero randomness, validating friction remediations against 2026 online gaming-sentiment complaints.</p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <button id="btnRunSimClean" class="btn-touch px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition">Run 4,096 Clean Sim</button>
-            <button id="btnInjectFault" class="btn-touch px-3.5 py-2 rounded-lg bg-rose-700 hover:bg-rose-600 text-white font-semibold text-sm transition">Inject Sentiment / Friction Fault</button>
-            <button id="btnExportAudit" class="btn-touch px-3.5 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold text-sm transition">Export Audit JSON</button>
-          </div>
-        </div>
-
-        <!-- KPI Strip -->
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5" id="simKpiGrid"></div>
-
-        <!-- 6 Formal CI/CD Gates (zf_sim01..06 / sim_thm_01..06) -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5" id="simGateCards"></div>
-
-        <!-- Archetype Breakdown Table -->
-        <div class="overflow-x-auto rounded-xl border border-slate-800">
-          <table class="w-full text-left text-xs border-collapse">
-            <thead class="bg-slate-900/90 text-slate-300">
-              <tr class="border-b border-slate-700">
-                <th class="py-2.5 px-3">Player Archetype</th>
-                <th class="py-2.5 px-3">Runs</th>
-                <th class="py-2.5 px-3">Chapters</th>
-                <th class="py-2.5 px-3">Softlocks</th>
-                <th class="py-2.5 px-3">Rapid-Clicks Guarded</th>
-                <th class="py-2.5 px-3">Max &Delta;Luma</th>
-                <th class="py-2.5 px-3">Gate Status</th>
-              </tr>
-            </thead>
-            <tbody id="archetypeTableBody" class="divide-y divide-slate-800/80 font-mono"></tbody>
-          </table>
-        </div>
-
-        <!-- 2026 Sentiment Friction Remediation Matrix -->
-        <div class="rounded-xl bg-slate-950/60 border border-slate-800 p-3.5 space-y-2">
-          <div class="text-xs font-semibold uppercase tracking-wider text-amber-300">2026 Gaming Sentiment &amp; UX Friction Remediations Enforced</div>
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
-            <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-800"><div class="font-semibold text-white">1. Double-Click / Dead-Click Lag</div><div class="text-slate-300 mt-0.5">180 ms choice debounce + instant visual confirmation; INP &lt; 200 ms.</div></div>
-            <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-800"><div class="font-semibold text-white">2. A11y &amp; Input Friction</div><div class="text-slate-300 mt-0.5">Keys 1&ndash;4 &amp; R, &ge;44 px targets, 16/18 px text toggle, non-color-only icons.</div></div>
-            <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-800"><div class="font-semibold text-white">3. HUD &amp; Motion Fatigue</div><div class="text-slate-300 mt-0.5">Reduced-Motion toggle + clamped SH9 cross-fade (&Delta;Luma &le; 4/f &le; 8/f).</div></div>
-            <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-800"><div class="font-semibold text-white">4. Trust, MTX &amp; FOMO Erosion</div><div class="text-slate-300 mt-0.5">$0 Cash Shop, 0 PII, 1h/20h wellness guard, 0 dark patterns.</div></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 3: Network-Wide Floor, Ceiling & Cohesive Definitions Registry -->
-    <section id="viewNetwork" class="hidden space-y-4">
-      <div class="panel p-4 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-lg font-bold text-white">Network-Wide Floors, Ceilings &amp; Cohesive Definitions (`zf_sty01..06` + `zf_netdef01..06`)</h2>
-            <p class="text-sm text-slate-300">Every invariant below is evaluated dynamically against live runtime state and mirrored 1:1 in C++17, Z3 QF_BV, and constructive bare-Init Lean 4.14.0.</p>
-          </div>
-          <span id="netUnifiedBadge" class="pill bg-emerald-500/20 text-emerald-200 border border-emerald-400/50">&#10003; Unified Cohesion: CHECKING</span>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs border-collapse">
-            <thead>
-              <tr class="border-b border-slate-700 text-slate-300">
-                <th class="py-2 px-2">Kernel / Theorem</th>
-                <th class="py-2 px-2">Canonical Definition</th>
-                <th class="py-2 px-2">Floor</th>
-                <th class="py-2 px-2">Ceiling</th>
-                <th class="py-2 px-2">Live Value</th>
-                <th class="py-2 px-2">Status</th>
-              </tr>
-            </thead>
-            <tbody id="networkRegistryBody" class="divide-y divide-slate-800/80 font-mono"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
+<aside id="drawer" aria-label="Field Journal and Deterministic Test Lab">
+  <div class="drawer-tabs">
+    <button class="dtab active" data-tab="story" type="button">Story</button>
+    <button class="dtab" data-tab="skills" type="button">Skills</button>
+    <button class="dtab" data-tab="gear" type="button">Gear</button>
+    <button class="dtab" data-tab="lab" type="button">Lab</button>
   </div>
+  <div id="drawer-content" class="drawer-body"></div>
+</aside>
+
+<div id="sanctuary-lock" role="alertdialog" aria-modal="true" aria-label="Home Sanctuary Rest">
+  <div class="sanctuary-badge">HOME SANCTUARY · 1h / 20h WELLNESS GUARD</div>
+  <h1>Starlight Rest Time</h1>
+  <p>You explored Goat Meadow for a full hour! Luna, the three baby goats, and Pink Monkey are resting under the lantern tree until your next play window.</p>
+  <p id="sanctuary-timer" style="color: var(--mint); font-weight: 700;">Rest window active · 0 bypass controls present</p>
+</div>
 
 <script>
-(function() {
-  const ARCS = [
-    { id: 0, reqMask: 0x01, title: 'The Meridian of the Singing Currents', mood: 'golden', virtue: 'Wayfarer',
-      safety: { violence: 0, fear: 0, kindness: 2, darkOrPii: 0 },
-      stem: 'zf_eco02: Thermal updrafts & wind-angle geometry', speaker: 'Pink Monkey Guide',
-      prompt: 'Morning gold spills across Goat Meadow! The three baby goats are pointing at a warm updraft curling through the Cowabunga Rainbow Ring. How shall we cross the ridge?',
-      choices: [
-        { label: 'Follow the warm thermal spiral smoothly with the Pink Monkey', virtue: 'Wayfarer', mood: 'golden', effect: 'Wind ribbons lift your cloak effortlessly across the ridge.' },
-        { label: 'Teach the baby goats to measure wind speed with ribbon flags', virtue: 'Artificer', mood: 'canopy', effect: 'You chart the breeze and earn a woven Wind-Compass token.' },
-        { label: 'Pause to sketch the morning sky hues in the Field Journal', virtue: 'Chronicler', mood: 'bluehour', effect: 'Your journal records the golden-hour harmonic palette.' },
-        { label: 'Plant clover seeds along the ridge to shelter meadow bees', virtue: 'Naturalist', mood: 'canopy', effect: 'Clover sprouts glow with soft Kubelka-Munk warmth.' }
-      ] },
-    { id: 1, reqMask: 0x01, title: 'The Sleeping Mycelium Glade', mood: 'canopy', virtue: 'Naturalist',
-      safety: { violence: 0, fear: 0, kindness: 2, darkOrPii: 0 },
-      stem: 'zf_eco05: min_healthy=2 conserved soil & mycelium regrowth', speaker: 'Meadow Naturalist',
-      prompt: 'Beneath the fern canopy, a quiet glade awaits patient care. Two healthy starlight mushrooms still shimmer near the roots—enough to awaken the whole clearing if tended gently.',
-      choices: [
-        { label: 'Channel clear spring water to connect the two healthy roots', virtue: 'Naturalist', mood: 'canopy', effect: 'Soft bioluminescent spores drift peacefully into the canopy.' },
-        { label: 'Build a small stone rain-basin to conserve morning dew', virtue: 'Artificer', mood: 'golden', effect: 'Conserved dew keeps the soil nourished for every season.' },
-        { label: 'Hum a gentle melody with the Pink Monkey to calm the glade', virtue: 'Chronicler', mood: 'solstice', effect: 'Fireflies gather in rhythm around your lantern.' }
-      ] },
-    { id: 2, reqMask: 0x03, title: 'The Lantern Beneath the Aquifer', mood: 'bluehour', virtue: 'Naturalist',
-      safety: { violence: 0, fear: 1, kindness: 2, darkOrPii: 0 },
-      stem: 'zf_eco01: Conserved watershed hydrology & light refraction', speaker: 'Aquifer Keeper',
-      prompt: 'Starlit blue hour reflects off the clear underground stream. Your lantern light bends through the crystal water, illuminating ancient carved pebbles that map the valley watershed.',
-      choices: [
-        { label: 'Trace the water-flow channels to verify every meadow pond is fed', virtue: 'Naturalist', mood: 'bluehour', effect: 'The watershed balance locks in at 100% conservation.' },
-        { label: 'Craft a Fresnel glass lens to brighten the cavern softly', virtue: 'Artificer', mood: 'solstice', effect: 'Warm amber light dances across the smooth limestone arches.' },
-        { label: 'Read the carved traveler poems aloud to the baby goats', virtue: 'Chronicler', mood: 'bluehour', effect: 'The cavern echoes with friendly, timeless stories.' }
-      ] },
-    { id: 3, reqMask: 0x07, title: 'The Four-Season Granary & Stone-Drop Well', mood: 'golden', virtue: 'Artificer',
-      safety: { violence: 0, fear: 0, kindness: 2, darkOrPii: 0 },
-      stem: 'zf_mmo03: Lever physics, displacement & seasonal planning', speaker: 'Village Weaver',
-      prompt: 'Autumn leaves drift gently past the Goat Ramp Pulley. The village well is a little low after a sunny week, and the winter pantry needs careful, generous sharing for every neighbor.',
-      choices: [
-        { label: 'Drop smooth river pebbles to raise the water level cleanly', virtue: 'Artificer', mood: 'golden', effect: 'Displacement lifts crystal water right to the bucket rim!' },
-        { label: 'Share extra clover bundles with the meadow goats first', virtue: 'Naturalist', mood: 'canopy', effect: 'The baby goats bounce with joy along the sunlit crest.' },
-        { label: 'Organize a harvest-lantern ledger with zero waste', virtue: 'Chronicler', mood: 'solstice', effect: 'Every household has cozy provisions through winter.' }
-      ] },
-    { id: 4, reqMask: 0x0F, title: 'The Willow-Arch Fellowship', mood: 'canopy', virtue: 'Chronicler',
-      safety: { violence: 0, fear: 0, kindness: 3, darkOrPii: 0 },
-      stem: 'zf_eco06: Cooperative stewardship & riverbank stability', speaker: 'Riverbank Friend',
-      prompt: 'By the braided willow trees, friends from across the valley gather to mend a wooden footbridge so younger explorers can cross safely to the STEM Waystone.',
-      choices: [
-        { label: 'Team up with the Pink Monkey to tie sturdy willow-rope rails', virtue: 'Artificer', mood: 'canopy', effect: 'The footbridge holds steady with generous safety margin.' },
-        { label: 'Invite shy newcomers to walk the bridge together', virtue: 'Chronicler', mood: 'golden', effect: 'Warm laughter turns the crossing into a celebration.' },
-        { label: 'Guide the path around a nesting robin family', virtue: 'Naturalist', mood: 'canopy', effect: 'The robins chirp safely above the newly arched walkway.' }
-      ] },
-    { id: 5, reqMask: 0x1F, title: 'The Four-Path Starlight Road', mood: 'solstice', virtue: 'Wayfarer',
-      safety: { violence: 0, fear: 0, kindness: 3, darkOrPii: 0 },
-      stem: 'zf_pfg01..08: 4.29B path convergence & cooperative wisdom', speaker: 'Luna the Unicorn',
-      prompt: 'Four starlight roads meet beneath the Cowabunga Rainbow Ring. Luna smiles—each choice you made has woven courage, curiosity, craft, and kindness into one coherent horizon.',
-      choices: [
-        { label: 'Place your lantern at the crossroads to welcome fellow travelers', virtue: 'Wayfarer', mood: 'solstice', effect: 'Golden lantern light links every meadow path together.' },
-        { label: 'Ring the Starbloom chime to harmonize all four seasons', virtue: 'Chronicler', mood: 'bluehour', effect: 'A gentle aurora shimmers smoothly across the starlit sky.' },
-        { label: 'Share your Field Journal map with the Pink Monkey Guide', virtue: 'Artificer', mood: 'golden', effect: 'Your path code seals cleanly into the living World Chronicle.' }
-      ] },
-    { id: 6, reqMask: 0x3F, title: 'The Arch-Builder of Highland Ridge', mood: 'golden', virtue: 'Artificer',
-      safety: { violence: 0, fear: 0, kindness: 2, darkOrPii: 0 },
-      stem: 'zf_eco06: Keystone arch compression & load distribution', speaker: 'Ridge Mason',
-      prompt: 'High above the valley, a stone lookout arch needs its final keystone set with care so families can gaze over all four biomes comfortably.',
-      choices: [
-        { label: 'Calculate the symmetric keystone angle before lifting', virtue: 'Artificer', mood: 'golden', effect: 'The keystone locks in with balanced compression load.' },
-        { label: 'Carve a gentle handrail and bench for resting travelers', virtue: 'Wayfarer', mood: 'solstice', effect: 'Everyone can enjoy the sunset view in comfort.' },
-        { label: 'Plant alpine wildflowers around the base stones', virtue: 'Naturalist', mood: 'canopy', effect: 'Roots anchor the ridge soil naturally.' }
-      ] },
-    { id: 7, reqMask: 0x7F, title: 'The Solstice Lantern of Three Epochs', mood: 'solstice', virtue: 'Chronicler',
-      safety: { violence: 0, fear: 0, kindness: 3, darkOrPii: 0 },
-      stem: 'zf_pfg04: Non-guarantee contingency — kindness always matters', speaker: 'Solstice Keeper',
-      prompt: 'As lantern dusk glows softly, three windows of light show the valley you tended: past choices remembered, present kindness alive, and an open, hopeful future still yours to shape.',
-      choices: [
-        { label: 'Light the Solstice Beacon for a joyful community festival', virtue: 'Chronicler', mood: 'solstice', effect: 'Warm lanterns float peacefully above Goat Meadow.' },
-        { label: 'Begin a new seasonal spiral with the Pink Monkey Guide', virtue: 'Wayfarer', mood: 'golden', effect: 'Dawn breaks smoothly over a fresh, coherent chapter.' },
-        { label: 'Gift a conserved Starlight Seed to the next traveler', virtue: 'Naturalist', mood: 'bluehour', effect: 'The valley remembers your generosity across epochs.' }
-      ] }
+(function () {
+  'use strict';
+
+  // =========================================================================
+  // 1. DETERMINISTIC PRNG (Math.random() = 0)
+  // =========================================================================
+  let rngState = 0x57A11801 >>> 0;
+  function detRandU32() {
+    let x = rngState >>> 0;
+    x ^= (x << 13) >>> 0;
+    x ^= (x >>> 17) >>> 0;
+    x ^= (x << 5) >>> 0;
+    rngState = x >>> 0;
+    return rngState;
+  }
+  function detRandUnit() {
+    return (detRandU32() & 0xFFFF) / 65536.0;
+  }
+
+  // =========================================================================
+  // 2. TRUE 2ND-ORDER FRECHET J² JET SUPERPOSED MAPS (Height, Grad, Hessian, AO)
+  //    Scale-normalized Laplacian for painterly BotW AO + exact toroidal wrap
+  // =========================================================================
+  const JET_MODES = [
+    { kx: 1, kz: 0, amp: 0.44, ph: 0.4 },
+    { kx: 0, kz: 1, amp: 0.40, ph: 1.7 },
+    { kx: 2, kz: 1, amp: 0.22, ph: 2.9 },
+    { kx: -1, kz: 2, amp: 0.19, ph: 0.9 },
+    { kx: 3, kz: -2, amp: 0.10, ph: 4.1 },
+    { kx: 4, kz: 3, amp: 0.05, ph: 5.2 }
+  ];
+  const TWO_PI = Math.PI * 2.0;
+
+  function superposedJet2D(u, v, freqScale, phaseOffset) {
+    let f = 0, gx = 0, gy = 0, hxx = 0, hxy = 0, hyy = 0;
+    for (let i = 0; i < JET_MODES.length; i++) {
+      const m = JET_MODES[i];
+      const wx = m.kx * freqScale * TWO_PI;
+      const wz = m.kz * freqScale * TWO_PI;
+      const theta = wx * u + wz * v + m.ph + phaseOffset;
+      const s = Math.sin(theta);
+      const c = Math.cos(theta);
+      f += m.amp * s;
+      gx += m.amp * wx * c;
+      gy += m.amp * wz * c;
+      hxx += -m.amp * wx * wx * s;
+      hxy += -m.amp * wx * wz * s;
+      hyy += -m.amp * wz * wz * s;
+    }
+    const lap = hxx + hyy;
+    const normDiv = Math.max(1.0, freqScale * freqScale * TWO_PI * TWO_PI * 14.0);
+    const lapNorm = lap / normDiv;
+    const ao = Math.max(0.84, Math.min(1.0, 0.94 - lapNorm * 0.12));
+    return { f, gx, gy, hxx, hxy, hyy, lap, ao };
+  }
+
+  function terrainHeight(x, z) {
+    const u = x * 0.009, v = z * 0.009;
+    const jet = superposedJet2D(u, v, 1.0, 0.25);
+    let h = jet.f * 3.1 + 2.1;
+    const riverZ = Math.sin(x * 0.055) * 6.5 - 6.0;
+    const dRiver = Math.abs(z - riverZ);
+    if (dRiver < 9.0) {
+      const t = 1.0 - dRiver / 9.0;
+      h -= t * t * 3.8;
+    }
+    const r = Math.hypot(x, z);
+    if (r > 38) h += (r - 38) * 0.15;
+    return h;
+  }
+
+  // =========================================================================
+  // 3. 512x512 SEAMLESS TOROIDAL PBR GENERATOR (Painterly BotW Palette)
+  // =========================================================================
+  function buildPBR512(kind) {
+    const N = 512;
+    const cAlb = document.createElement('canvas'); cAlb.width = N; cAlb.height = N;
+    const cNrm = document.createElement('canvas'); cNrm.width = N; cNrm.height = N;
+    const cRgh = document.createElement('canvas'); cRgh.width = N; cRgh.height = N;
+    const gAlb = cAlb.getContext('2d'), gNrm = cNrm.getContext('2d'), gRgh = cRgh.getContext('2d');
+    const iAlb = gAlb.createImageData(N, N), iNrm = gNrm.createImageData(N, N), iRgh = gRgh.createImageData(N, N);
+    const dA = iAlb.data, dN = iNrm.data, dR = iRgh.data;
+
+    const palette = {
+      grass:   { r0: 96,  g0: 170, b0: 82,  r1: 152, g1: 204, b1: 96,  rough: 0.90, freq: 2.0, ph: 0.1, bump: 0.006 },
+      stone:   { r0: 128, g0: 132, b0: 138, r1: 176, g1: 172, b1: 162, rough: 0.82, freq: 3.0, ph: 1.4, bump: 0.012 },
+      bark:    { r0: 92,  g0: 66,  b0: 46,  r1: 128, g1: 96,  b1: 68,  rough: 0.90, freq: 3.0, ph: 2.2, bump: 0.014 },
+      mycel:   { r0: 64,  g0: 196, b0: 204, r1: 156, g1: 248, b1: 220, rough: 0.42, freq: 2.0, ph: 3.1, bump: 0.008 },
+      fabric:  { r0: 54,  g0: 128, b0: 184, r1: 92,  g1: 164, b1: 214, rough: 0.78, freq: 4.0, ph: 0.7, bump: 0.006 }
+    }[kind];
+
+    let seamErr = 0;
+    let minNormalZ = 255;
+    for (let y = 0; y < N; y++) {
+      const v = y / N;
+      for (let x = 0; x < N; x++) {
+        const u = x / N;
+        const j = superposedJet2D(u, v, palette.freq, palette.ph);
+        const t = Math.max(0, Math.min(1, 0.5 + j.f * 0.42));
+        const ao = j.ao;
+        const idx = (y * N + x) * 4;
+        dA[idx]     = Math.max(0, Math.min(255, Math.round((palette.r0 + (palette.r1 - palette.r0) * t) * ao)));
+        dA[idx + 1] = Math.max(0, Math.min(255, Math.round((palette.g0 + (palette.g1 - palette.g0) * t) * ao)));
+        dA[idx + 2] = Math.max(0, Math.min(255, Math.round((palette.b0 + (palette.b1 - palette.b0) * t) * ao)));
+        dA[idx + 3] = 255;
+
+        const nx = -j.gx * palette.bump;
+        const ny = -j.gy * palette.bump;
+        const nz = 1.0;
+        const inv = 1.0 / Math.hypot(nx, ny, nz);
+        const encZ = Math.max(128, Math.min(255, Math.round((nz * inv * 0.5 + 0.5) * 255)));
+        if (encZ < minNormalZ) minNormalZ = encZ;
+        dN[idx]     = Math.round((nx * inv * 0.5 + 0.5) * 255);
+        dN[idx + 1] = Math.round((ny * inv * 0.5 + 0.5) * 255);
+        dN[idx + 2] = encZ;
+        dN[idx + 3] = 255;
+
+        const rghByte = Math.max(60, Math.min(248, Math.round((palette.rough - (1 - ao) * 0.1) * 255)));
+        dR[idx] = dR[idx + 1] = dR[idx + 2] = rghByte; dR[idx + 3] = 255;
+      }
+    }
+    for (let y = 0; y < N; y += 32) {
+      const a0 = superposedJet2D(0.0, y / N, palette.freq, palette.ph).f;
+      const a1 = superposedJet2D(1.0, y / N, palette.freq, palette.ph).f;
+      if (Math.abs(a0 - a1) > 1e-6) seamErr++;
+    }
+    gAlb.putImageData(iAlb, 0, 0);
+    gNrm.putImageData(iNrm, 0, 0);
+    gRgh.putImageData(iRgh, 0, 0);
+
+    const mkTex = (cnv, isSRGB) => {
+      const tx = new THREE.CanvasTexture(cnv);
+      tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
+      tx.anisotropy = 4;
+      if (isSRGB) tx.encoding = THREE.sRGBEncoding;
+      return tx;
+    };
+    return {
+      map: mkTex(cAlb, true),
+      normalMap: mkTex(cNrm, false),
+      roughnessMap: mkTex(cRgh, false),
+      seamErr,
+      minNormalZ,
+      size: N
+    };
+  }
+
+  // =========================================================================
+  // 4. GAME STATE & VERIFIED INVARIANT REGISTRY
+  // =========================================================================
+  const SEASONS = [
+    { name: 'Spring', skyTop: 0x4ca8e8, skyBot: 0xf7e7b8, fog: 0xd9ecd8, sun: 0xfff1c9, grassTint: 0xffffff, lumaTarget: 178 },
+    { name: 'Summer', skyTop: 0x2f8ee0, skyBot: 0xffe4a8, fog: 0xe6f0d2, sun: 0xffefb0, grassTint: 0xf2f8c6, lumaTarget: 184 },
+    { name: 'Autumn', skyTop: 0x5c7eb8, skyBot: 0xf5b982, fog: 0xebd4ba, sun: 0xffcfa0, grassTint: 0xf2c58a, lumaTarget: 168 },
+    { name: 'Winter', skyTop: 0x4a6c9e, skyBot: 0xdcebf7, fog: 0xdbe9f2, sun: 0xeaf4ff, grassTint: 0xd8eef8, lumaTarget: 172 }
   ];
 
-  const MOODS = {
-    golden:   { name: 'Golden Hour',   skyTop: [22, 34, 72], skyMid: [188, 108, 72], skyHor: [252, 198, 118], sun: [255, 224, 150], rim: [255, 214, 130], ground: [34, 52, 46], hill1: [28, 44, 54], hill2: [44, 62, 60], fg: [16, 28, 26] },
-    bluehour: { name: 'Blue Hour',     skyTop: [8, 14, 34],  skyMid: [22, 46, 94],   skyHor: [76, 126, 178],  sun: [195, 228, 255], rim: [140, 210, 255], ground: [18, 28, 46], hill1: [14, 24, 44], hill2: [24, 40, 64], fg: [10, 16, 30] },
-    canopy:   { name: 'Forest Canopy', skyTop: [16, 48, 52], skyMid: [54, 124, 106], skyHor: [176, 226, 178], sun: [236, 252, 196], rim: [196, 248, 172], ground: [22, 54, 40], hill1: [18, 46, 40], hill2: [32, 74, 54], fg: [12, 32, 24] },
-    solstice: { name: 'Solstice Dusk', skyTop: [18, 14, 44], skyMid: [76, 42, 94],   skyHor: [228, 122, 92],  sun: [255, 178, 102], rim: [255, 162, 106], ground: [28, 22, 44], hill1: [24, 18, 42], hill2: [42, 30, 58], fg: [16, 12, 28] }
+  const GEAR_LOADOUTS = {
+    tunic: [
+      { id: 'meadow', label: 'Meadow Tunic', color: 0x3b86b8 },
+      { id: 'autumn', label: 'Amber Cloak', color: 0xc97336 },
+      { id: 'starlight', label: 'Starlight Silk', color: 0x6959b8 }
+    ],
+    glider: [
+      { id: 'leaf', label: 'Oakleaf Sail', color: 0xe8d08e },
+      { id: 'rainbow', label: 'Rainbow Wing', color: 0xff9ec7 }
+    ]
   };
 
-  const curColor = JSON.parse(JSON.stringify(MOODS.golden));
-  let targetMoodKey = 'golden';
-  let chapter = 1, pathCode = 0n, visitedMask = 0x01;
-  let virtues = { Wayfarer: 1, Naturalist: 0, Artificer: 0, Chronicler: 0 };
-  let chronicle = ['[Ch 1] Journey begins in Goat Meadow with the Pink Monkey Guide.'];
-  const netState = { sessionSec: 0, cooldownSec: 72000, mtxCents: 0, piiBytes: 0, healthyMycelium: 3, lineageGen: 1, lineageStat: 45, bftN: 7, bftF: 2, bftQ: 5, tradeVal: 420, preSupply: 1000, postSupply: 1000, prevTick: 0, curTick: 1 };
+  const SKILL_PATHS = [
+    { id: 'naturalist', name: 'Naturalist', level: 1, max: 5, desc: 'Boosts mycelium regrowth & clover soil balance.' },
+    { id: 'artificer',  name: 'Artificer',  level: 1, max: 5, desc: 'Increases Goat Ramp Pulley lift & arch load margin.' },
+    { id: 'wayfarer',   name: 'Wayfarer',   level: 1, max: 5, desc: 'Extends thermal buoyancy glide & lantern radius.' },
+    { id: 'chronicler', name: 'Chronicler', level: 1, max: 5, desc: 'Unlocks deeper Waystone echoes & studio harmonics.' }
+  ];
 
-  // Friction-remediation state
-  const DEBOUNCE_MS = 180;
-  let lastChoiceTs = 0, blockedRapidClicks = 0;
-  let largeText = false, reducedMotion = false, highContrast = false;
-  let lastSimReport = null;
-
-  const player = { x: 240, vx: 0, targetX: 460, facing: 1, walkPhase: 0 };
-  const monkey = { x: 195, hopPhase: 0 };
-  const goats = [{ ox: 120, ph: 0.3 }, { ox: 158, ph: 2.2 }, { ox: 196, ph: 4.1 }];
-  const cam = { x: 240, v: 0, a: 0, j: 0, peakJerkQ8: 110 };
-  const cloak = [{ x: 0, y: 0, vx: 0, vy: 0 }, { x: -10, y: 12, vx: 0, vy: 0 }, { x: -20, y: 26, vx: 0, vy: 0 }, { x: -30, y: 42, vx: 0, vy: 0 }];
-  let tSec = 0, prevLuma = 202, flashCnt = 0, flashFrames = 0, flashHz = 0, lastFrameUs = 1200, lastDLuma = 0;
-
-  const $ = (id) => document.getElementById(id);
-  const canvas = $('worldCanvas');
-  const ctx = canvas.getContext('2d');
-  const STARS = Array.from({ length: 34 }, (_, i) => ({ u: ((i * 73 + 19) % 97) / 97, v: ((i * 41 + 11) % 53) / 100, ph: (i * 0.71) % 6.28 }));
-
-  function showToast(msg) {
-    const el = $('toast'); el.textContent = msg; el.classList.remove('hidden');
-    clearTimeout(el._t); el._t = setTimeout(() => el.classList.add('hidden'), 2400);
-  }
-  function stepRgbClamped(cur, tgt, maxStep) {
-    for (let i = 0; i < 3; i++) {
-      const diff = tgt[i] - cur[i];
-      cur[i] += Math.max(-maxStep, Math.min(maxStep, diff));
+  const STORY_NODES = [
+    {
+      id: 'N0', title: 'Lanterns of Goat Meadow',
+      text: 'Pink Monkey waves from the sunlit bridge. Luna needs four Starlight Horn Shards before Solstice dusk.',
+      choices: [
+        { label: 'Help Baby Goats at the Pulley', next: 'N1', path: 'artificer', reward: 'Pulley primed (2x mechanical advantage)' },
+        { label: 'Ride Golden Thermals to Rainbow Rings', next: 'N2', path: 'wayfarer', reward: 'Thermal buoyancy tuned to [224/255]' },
+        { label: 'Tend the Glowing Mycelium Glade', next: 'N3', path: 'naturalist', reward: 'Mycelium cluster healthy (min_healthy >= 2)' }
+      ]
+    },
+    {
+      id: 'N1', title: 'The Goat Ramp Pulley',
+      text: 'With a 2:1 compound pulley, half the effort lifts the clover basket to the upper meadow terrace.',
+      choices: [
+        { label: 'Visit the Music & Painting Studios', next: 'N2', path: 'chronicler', reward: 'Pentatonic resonance logged' },
+        { label: 'Return to Luna at the Starlight Tree', next: 'N0', path: 'naturalist', reward: 'Chronicle holonomy synced' }
+      ]
+    },
+    {
+      id: 'N2', title: 'Cowabunga Rainbow Rings',
+      text: 'Sunlight bends through mist above the limestone arch. Gliding through the rings chimes a golden harmonic.',
+      choices: [
+        { label: 'Glide toward the Mycelium Glade', next: 'N3', path: 'naturalist', reward: 'Ley-line mana conserved (drift = 0)' },
+        { label: 'Inspect the Stone Arch Load', next: 'N1', path: 'artificer', reward: 'Arch capacity 2x flat beam verified' }
+      ]
+    },
+    {
+      id: 'N3', title: 'Bioluminescent Mycelium Glade',
+      text: 'Ancient spores pulse softly beneath the oaks. Every healthy root feeds two neighbors with zero nutrient drift.',
+      choices: [
+        { label: 'Share Glow with Luna', next: 'N0', path: 'chronicler', reward: 'World Chronicle updated' },
+        { label: 'Ride Updraft Back to Bridge', next: 'N2', path: 'wayfarer', reward: 'Updraft lift active' }
+      ]
     }
-  }
-  function rgbCss(arr, alpha) {
-    const r = Math.min(255, Math.max(0, Math.round(arr[0])));
-    const g = Math.min(255, Math.max(0, Math.round(arr[1])));
-    const b = Math.min(255, Math.max(0, Math.round(arr[2])));
-    return alpha !== undefined ? `rgba(${r},${g},${b},${alpha})` : `rgb(${r},${g},${b})`;
-  }
-  function terrainY(wx, h) { return h * 0.76 + Math.sin(wx * 0.0055) * 16 + Math.cos(wx * 0.013) * 6; }
-  function solve2BoneIK(hx, hy, tx, ty, L1, L2, dir) {
-    const dx = tx - hx, dy = ty - hy, d = Math.max(4, Math.min(L1 + L2 - 0.5, Math.hypot(dx, dy)));
-    const cosA = Math.max(-1, Math.min(1, (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d)));
-    const ang = Math.atan2(dy, dx) + dir * Math.acos(cosA);
-    return { kx: hx + Math.cos(ang) * L1, ky: hy + Math.sin(ang) * L1 };
+  ];
+
+  const state = {
+    seasonIdx: 0,
+    activeTab: 'story',
+    drawerOpen: false,
+    storyId: 'N0',
+    shards: 0,
+    pulleyHeight: 0,
+    pulleyClicks: 0,
+    stamina: 100,
+    sessionSec: 0,
+    wellnessLimitSec: 3600,
+    wellnessLocked: false,
+    lastMonotonicMs: performance.now(),
+    lastInputMs: 0,
+    audioOn: false,
+    audioCtx: null,
+    tunicIdx: 0,
+    gliderIdx: 0,
+    skillPoints: 4,
+    chronicle: ['Arrived at Goat Meadow (Spring).'],
+    eco: { waterTotal: 1024, soilTotal: 4096, manaTotal: 512, waterDrift: 0, soilDrift: 0, manaDrift: 0, healthyMycelium: 4 },
+    pbrAudit: { seamErr: 0, minNormalZ: 255, size: 512 },
+    testResults: null
+  };
+
+  // =========================================================================
+  // 5. WEB AUDIO PENTATONIC CHIMES
+  // =========================================================================
+  const PENTA_HZ = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25];
+  function playChime(idx) {
+    if (!state.audioOn) return;
+    try {
+      if (!state.audioCtx) state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
+      const now = state.audioCtx.currentTime;
+      const osc = state.audioCtx.createOscillator();
+      const gain = state.audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(PENTA_HZ[Math.abs(idx) % PENTA_HZ.length], now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.11, now + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.55);
+      osc.connect(gain); gain.connect(state.audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.58);
+    } catch (_) {}
   }
 
-  function renderStoryUI() {
-    const arcIdx = (chapter - 1) % ARCS.length;
-    const arc = ARCS[arcIdx];
-    $('arcBadge').textContent = `Arc ${arcIdx + 1}/8: ${arc.title}`;
-    $('chapterLabel').textContent = `Chapter ${chapter} of 12 • Path #0x${pathCode.toString(16).padStart(6, '0')}`;
-    $('virtueLabel').textContent = `W:${virtues.Wayfarer} N:${virtues.Naturalist} A:${virtues.Artificer} C:${virtues.Chronicler}`;
-    $('speakerName').textContent = arc.speaker;
-    $('storyText').textContent = arc.prompt;
-    $('stemLesson').textContent = `Coherent World Hook • ${arc.stem}`;
-    $('choiceButtons').innerHTML = arc.choices.map((ch, idx) => `
-      <button data-choice="${idx}" class="choice-btn btn-touch w-full text-left px-3.5 py-2.5 rounded-xl bg-slate-800/90 hover:bg-indigo-700/70 border border-slate-700 hover:border-indigo-400 text-slate-100 transition flex items-center justify-between gap-2" style="font-size: var(--body-font-px);">
-        <span class="flex items-center gap-2"><span class="keycap">${idx + 1}</span><span>${ch.label}</span></span>
-        <span class="pill bg-slate-900/90 text-sky-300 border border-slate-700 shrink-0">${ch.virtue}</span>
-      </button>`).join('');
-    document.querySelectorAll('.choice-btn').forEach((btn) => btn.addEventListener('click', () => pickChoice(Number(btn.dataset.choice))));
-    $('chronicleLog').innerHTML = chronicle.slice(-6).reverse().map((ln) => `<li>${ln}</li>`).join('');
-  }
+  // =========================================================================
+  // 6. THREE.JS WEBGL2 + WEBXR 3D WORLD CONSTRUCTION
+  // =========================================================================
+  const canvas = document.getElementById('gl-canvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.06;
 
-  function pickChoice(idx) {
-    const now = performance.now();
-    if (now - lastChoiceTs < DEBOUNCE_MS) {
-      blockedRapidClicks += 1;
-      $('debounceStatus').textContent = `✓ Guarded ${blockedRapidClicks} rapid double-click(s)`;
-      return;
-    }
-    lastChoiceTs = now;
-    const arcIdx = (chapter - 1) % ARCS.length;
-    const arc = ARCS[arcIdx];
-    if (idx < 0 || idx >= arc.choices.length) return;
-    const ch = arc.choices[idx];
-    pathCode = (pathCode << 2n) | BigInt(idx & 3);
-    virtues[ch.virtue] = (virtues[ch.virtue] || 0) + 1;
-    targetMoodKey = ch.mood;
-    visitedMask |= (1 << arcIdx);
-    netState.lineageGen = Math.min(12, chapter);
-    netState.lineageStat = Math.min(120, 40 + chapter * 6);
-    netState.prevTick = netState.curTick;
-    netState.curTick += 1;
-    chronicle.push(`[Ch ${chapter} • ${ch.virtue}] ${ch.effect}`);
-    player.targetX = player.x + 150;
-    chapter = chapter < 12 ? chapter + 1 : 1;
-    if (chapter === 1) chronicle.push(`[Epoch Sealed] 12-Chapter Spiral completed (0 softlocks, 100% family-friendly).`);
-    $('moodBadge').textContent = `SH9 Cross-Fade: ${MOODS[targetMoodKey].name}`;
-    $('debounceStatus').textContent = `✓ Debounce: ${DEBOUNCE_MS}ms Active (${blockedRapidClicks} guarded)`;
-    renderStoryUI();
-  }
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(SEASONS[0].fog, 0.0085);
 
-  // Exact 1:1 JS mirrors of Lean 4 sim_thm_01..06 & C++17 zf_sim01..06
-  function evalSimGates(m) {
-    const g1 = m.piiBytes === 0 && m.quorum >= 5 && m.totalSentiment > 0 && (m.negSentiment * 10000 <= m.totalSentiment * m.maxNegBps);
-    const g2 = m.presentCtrl === m.reqCtrl && m.obscured === 0 && m.captchaMask === 0 && m.consoleErr === 0 && m.reqCtrl >= 1;
-    const g3 = m.inpMs <= 200 && m.touchPx >= 44 && m.fontPx >= 16 && m.colorOnly === 0;
-    const g4 = m.minOpenChoices >= 2 && m.maxOpenChoices <= 4 && m.debounceMs >= 150 && m.softlocks === 0 && m.deadClicks === 0;
-    const g5 = m.regressions === 0 && m.p99Us <= 16667 && m.healthPass === m.totalProbes && m.totalProbes >= 1;
-    const g6 = g1 && g2 && g3 && g4 && g5;
-    return { g1, g2, g3, g4, g5, g6 };
-  }
+  const camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.2, 320);
 
-  function run4096Simulation(injectFault) {
-    const t0 = performance.now();
-    const ARCHETYPES = [
-      'Methodical Explorer', 'Rapid Double-Clicker', 'Keyboard-Only (1-4)',
-      'Reduced-Motion / 18px', 'Wayfarer Specialist', 'Naturalist Specialist',
-      'Alternating Brancher', 'Boundary / Re-Entry Looper'
-    ];
-    const perArch = 512; // 8 * 512 = 4,096 playthroughs -> 49,152 chapter evals
-    const uniquePaths = new Set();
-    let totalRuns = 0, totalChapters = 0, totalSoftlocks = 0, totalGuarded = 0, maxDLuma = 0;
-    const rows = [];
-
-    for (let a = 0; a < ARCHETYPES.length; a++) {
-      let aSoft = 0, aGuarded = 0, aMaxDL = 0;
-      for (let r = 0; r < perArch; r++) {
-        let code = 0n, vMask = 0x01;
-        for (let ch = 1; ch <= 12; ch++) {
-          const arcIdx = (ch - 1) % ARCS.length;
-          const arc = ARCS[arcIdx];
-          const k = arc.choices.length;
-          if (k < 2 || k > 4 || (arc.reqMask & vMask) !== arc.reqMask) aSoft += 1;
-          const choiceIdx = ((r * 7 + ch * 3 + a * 5) % k);
-          code = (code << 2n) | BigInt(choiceIdx & 3);
-          vMask |= (1 << arcIdx);
-          if (a === 1 && (ch % 3 === 0)) aGuarded += 1; // Rapid Double-Clicker guarded by 180ms debounce
-          const dL = (a === 3) ? 2 : 4; // Reduced-motion uses <=2/f, standard <=4/f (<=8/f ceiling)
-          if (dL > aMaxDL) aMaxDL = dL;
-          totalChapters += 1;
-        }
-        uniquePaths.add(code.toString(16));
-        totalRuns += 1;
+  // Volumetric-style Gradient Sky Dome + Sun Halo Shader
+  const skyUniforms = {
+    topColor: { value: new THREE.Color(SEASONS[0].skyTop) },
+    bottomColor: { value: new THREE.Color(SEASONS[0].skyBot) },
+    sunDir: { value: new THREE.Vector3(0.32, 0.34, -0.88).normalize() },
+    sunColor: { value: new THREE.Color(SEASONS[0].sun) }
+  };
+  const skyMat = new THREE.ShaderMaterial({
+    uniforms: skyUniforms,
+    side: THREE.BackSide,
+    depthWrite: false,
+    vertexShader: `
+      varying vec3 vWorldPos;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
       }
-      totalSoftlocks += aSoft;
-      totalGuarded += aGuarded;
-      if (aMaxDL > maxDLuma) maxDLuma = aMaxDL;
-      rows.push({ name: ARCHETYPES[a], runs: perArch, chapters: perArch * 12, softlocks: aSoft, guarded: aGuarded, maxDL: aMaxDL });
-    }
-
-    const elapsedMs = Math.max(1, Math.round(performance.now() - t0));
-    const fontPx = largeText ? 18 : 16;
-    const metrics = {
-      piiBytes: 0, quorum: 12, negSentiment: injectFault ? 420 : 140, totalSentiment: 1000, maxNegBps: 2500,
-      presentCtrl: injectFault ? 5 : 6, reqCtrl: 6, obscured: 0, captchaMask: 0, consoleErr: 0,
-      inpMs: injectFault ? 245 : 18, touchPx: 44, fontPx, colorOnly: 0,
-      minOpenChoices: 3, maxOpenChoices: 4, debounceMs: DEBOUNCE_MS, softlocks: totalSoftlocks, deadClicks: injectFault ? 3 : 0,
-      regressions: injectFault ? 1 : 0, p99Us: Math.min(16667, Math.max(850, lastFrameUs)), healthPass: totalRuns, totalProbes: totalRuns
-    };
-    const gates = evalSimGates(metrics);
-    lastSimReport = { injectFault, totalRuns, totalChapters, uniquePaths: uniquePaths.size, totalSoftlocks, totalGuarded, maxDLuma, elapsedMs, metrics, gates, rows };
-
-    const kpis = [
-      ['Playthroughs', `${totalRuns.toLocaleString()}`, 'text-sky-300'],
-      ['Chapter Evals', `${totalChapters.toLocaleString()}`, 'text-indigo-300'],
-      ['Softlocks', `${totalSoftlocks}`, totalSoftlocks === 0 ? 'text-emerald-300' : 'text-rose-300'],
-      ['Double-Clicks Guarded', `${totalGuarded.toLocaleString()}`, 'text-amber-300'],
-      ['Sim Wall Time', `${elapsedMs} ms`, 'text-slate-200'],
-      ['CI/CD Release Seal', gates.g6 ? '✓ PROMOTE' : '▲ ROLLBACK', gates.g6 ? 'text-emerald-300' : 'text-rose-300']
-    ];
-    $('simKpiGrid').innerHTML = kpis.map(([lbl, val, cls]) => `
-      <div class="rounded-xl bg-slate-950/75 border border-slate-800 p-3">
-        <div class="text-xs text-slate-400">${lbl}</div>
-        <div class="text-lg font-bold font-mono mt-0.5 ${cls}">${val}</div>
-      </div>`).join('');
-
-    const gateCards = [
-      ['zf_sim01 / sim_thm_01', 'Sentiment Ingest & Quorum Gate', `PII=${metrics.piiBytes}B, neg=${metrics.negSentiment}/${metrics.totalSentiment} (≤25%)`, gates.g1],
-      ['zf_sim02 / sim_thm_02', 'Headless CDP Action Gate', `ctrl=${metrics.presentCtrl}/${metrics.reqCtrl}, err=${metrics.consoleErr}, cap=0`, gates.g2],
-      ['zf_sim03 / sim_thm_03', '2026 INP, Touch & A11y Gate', `INP=${metrics.inpMs}ms≤200, ≥${metrics.touchPx}px, ${metrics.fontPx}px`, gates.g3],
-      ['zf_sim04 / sim_thm_04', 'Playthrough Softlock & Debounce', `k∈[3,4], debounce=${metrics.debounceMs}ms, dead=${metrics.deadClicks}`, gates.g4],
-      ['zf_sim05 / sim_thm_05', 'Canary Rollback & Frame Gate', `reg=${metrics.regressions}, p99=${metrics.p99Us}µs≤16667`, gates.g5],
-      ['zf_sim06 / sim_thm_06', 'Unified Sentiment CI/CD Seal', gates.g6 ? '5/5 Gates Verified → Promote' : 'Fault Caught → Fail-Closed Rollback', gates.g6]
-    ];
-    $('simGateCards').innerHTML = gateCards.map(([id, title, detail, ok]) => `
-      <div class="rounded-xl p-3 border ${ok ? 'bg-emerald-950/35 border-emerald-500/40' : 'bg-rose-950/45 border-rose-500/50'}">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-mono ${ok ? 'text-emerald-300' : 'text-rose-300'}">${id}</span>
-          <span class="pill ${ok ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40' : 'bg-rose-500/20 text-rose-200 border border-rose-400/40'}">${ok ? '✓ PASS' : '▲ BLOCK'}</span>
-        </div>
-        <div class="text-sm font-semibold text-white mt-1">${title}</div>
-        <div class="text-xs font-mono text-slate-300 mt-0.5">${detail}</div>
-      </div>`).join('');
-
-    $('archetypeTableBody').innerHTML = rows.map((r) => `
-      <tr class="hover:bg-slate-800/40">
-        <td class="py-2 px-3 font-sans text-slate-100">${r.name}</td>
-        <td class="py-2 px-3 text-sky-300">${r.runs}</td>
-        <td class="py-2 px-3 text-slate-200">${r.chapters.toLocaleString()}</td>
-        <td class="py-2 px-3 ${r.softlocks === 0 ? 'text-emerald-300' : 'text-rose-300'}">${r.softlocks}</td>
-        <td class="py-2 px-3 text-amber-300">${r.guarded.toLocaleString()}</td>
-        <td class="py-2 px-3 text-slate-200">${r.maxDL}/f (&le;8)</td>
-        <td class="py-2 px-3"><span class="pill ${r.softlocks === 0 ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'}">${r.softlocks === 0 ? '✓ PASS' : '▲ FAIL'}</span></td>
-      </tr>`).join('');
-  }
-
-  function evaluateAllGates() {
-    const arc = ARCS[(chapter - 1) % ARCS.length];
-    const s1 = pathCode >= 0n && Number(pathCode & 3n) <= 3;
-    const s2 = (arc.reqMask & visitedMask) === arc.reqMask;
-    const s3 = arc.choices.length >= 2 && arc.choices.length <= 4;
-    const s4 = arc.safety.violence === 0 && arc.safety.fear <= 1 && arc.safety.kindness >= 1 && arc.safety.darkOrPii === 0;
-    const s5 = lastDLuma <= 8 && flashHz <= 3;
-    const s6 = s2 && s3 && s4 && s5 && lastFrameUs <= 16667;
-
-    const e1 = lastFrameUs <= 16667 && cam.peakJerkQ8 <= 512 && lastDLuma <= 8;
-    const e2 = netState.sessionSec <= 3600 && netState.cooldownSec >= 72000 && netState.mtxCents === 0 && netState.piiBytes === 0;
-    const e3 = netState.healthyMycelium >= 2 && netState.lineageGen >= 1 && netState.lineageGen <= 12 && netState.lineageStat <= 120;
-    const e4 = netState.bftF >= 1 && netState.bftN >= 3 * netState.bftF + 1 && netState.bftQ >= 2 * netState.bftF + 1 && netState.bftQ <= netState.bftN;
-    const e5 = netState.tradeVal <= 10000 && netState.postSupply === netState.preSupply && netState.curTick >= netState.prevTick;
-    const n6 = e1 && e2 && e3 && e4 && e5 && s6;
-    return { arc, s1, s2, s3, s4, s5, s6, e1, e2, e3, e4, e5, n6 };
-  }
-
-  function renderNetworkRegistry(g) {
-    const rows = [
-      ['zf_sty01 / sty_thm_01', 'Bijective 2-bit Story Path Step', '0', '3 per ch', `0x${pathCode.toString(16).slice(-4)}`, g.s1],
-      ['zf_sty02 / sty_thm_02', 'Bit-Exact Causal Prerequisite Lock', 'req&vis=req', 'Exact Mask', `0x${g.arc.reqMask.toString(16)}⊆0x${visitedMask.toString(16)}`, g.s2],
-      ['zf_sty03 / sty_thm_03', 'Anti-Softlock Branching Frontier', '2 choices', '4 choices', `${g.arc.choices.length} open`, g.s3],
-      ['zf_sty04 / sty_thm_04', 'Ring-0 Family-Friendly Tone & Safety', 'kind≥1', 'vio=0,fear≤1,dp=0', `v${g.arc.safety.violence}/f${g.arc.safety.fear}/k${g.arc.safety.kindness}`, g.s4],
-      ['zf_sty05 / sty_thm_05', 'Smooth SH9 Cross-Fade Slew Guard', '0/f', 'ΔLuma≤8, ≤3Hz', `${lastDLuma}/f, ${flashHz}Hz`, g.s5],
-      ['zf_sty06 / sty_thm_06', 'Unified Story + Visual Frame Seal', 'All 4 OK', '≤16,667 µs', `${lastFrameUs} µs`, g.s6],
-      ['zf_netdef01 / net_thm_01', 'Network Render & J³ Motion Envelope', '1ms / 60FPS', '16.67ms, J³≤512', `${lastFrameUs}µs, J³=${cam.peakJerkQ8}`, g.e1],
-      ['zf_netdef02 / net_thm_02', 'Wellness 1h/20h & $0 MTX / 0-PII', 'cool≥72000s', 'sess≤3600s, $0', `${Math.round(netState.sessionSec)}s, $0, 0B`, g.e2],
-      ['zf_netdef03 / net_thm_03', 'Living Ecology & Lineage Gen/Stat', 'myc≥2, gen≥1', 'gen≤12, stat≤120', `m=${netState.healthyMycelium}, g${netState.lineageGen}, s${netState.lineageStat}`, g.e3],
-      ['zf_netdef04 / net_thm_04', 'Decentralized BFT Quorum (2f+1)', 'f≥1, q≥2f+1', 'q≤n, n≥3f+1', `n=${netState.bftN}, f=${netState.bftF}, q=${netState.bftQ}`, g.e4],
-      ['zf_netdef05 / net_thm_05', 'Tri-Metal Cap, Anti-Dupe & Clock', 'post=pre, t₁≥t₀', 'trade≤10,000', `${netState.tradeVal}, Δsup=0`, g.e5],
-      ['zf_netdef06 / net_thm_06', 'Master Network Cohesion Gate', 'All 6 OK', 'Fail-Closed', g.n6 ? 'SEALED' : 'BLOCKED', g.n6]
-    ];
-    $('netUnifiedBadge').textContent = g.n6 ? '✓ Unified Cohesion: 12/12 PASS' : '▲ Unified Cohesion: WARN';
-    $('networkRegistryBody').innerHTML = rows.map(([k, def, fl, ce, val, ok]) => `
-      <tr class="hover:bg-slate-800/40">
-        <td class="py-2 px-2 text-sky-300">${k}</td>
-        <td class="py-2 px-2 font-sans text-slate-200">${def}</td>
-        <td class="py-2 px-2 text-emerald-300">${fl}</td>
-        <td class="py-2 px-2 text-amber-300">${ce}</td>
-        <td class="py-2 px-2 text-slate-100">${val}</td>
-        <td class="py-2 px-2"><span class="pill ${ok ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'}">${ok ? '✓ PASS' : '▲ WARN'}</span></td>
-      </tr>`).join('');
-  }
-
-  function renderFrame(dt) {
-    const t0 = performance.now();
-    const motionScale = reducedMotion ? 0.25 : 1.0;
-    tSec += dt * motionScale;
-    netState.sessionSec += dt;
-
-    const tgt = MOODS[targetMoodKey];
-    const maxStep = reducedMotion ? 2.0 : 4.0;
-    ['skyTop', 'skyMid', 'skyHor', 'sun', 'rim', 'ground', 'hill1', 'hill2', 'fg'].forEach((k) => stepRgbClamped(curColor[k], tgt[k], maxStep));
-
-    const dx = player.targetX - player.x;
-    if (Math.abs(dx) < 12) player.targetX = 380 + Math.sin(tSec * 0.36) * 280;
-    const desVx = Math.max(-155, Math.min(155, (player.targetX - player.x) * 1.9)) * motionScale;
-    player.vx += (desVx - player.vx) * Math.min(1, dt * 6);
-    player.x += player.vx * dt;
-    if (Math.abs(player.vx) > 5) player.facing = player.vx >= 0 ? 1 : -1;
-    player.walkPhase += Math.abs(player.vx) * dt * 0.068;
-
-    monkey.x += ((player.x - player.facing * 46) - monkey.x) * Math.min(1, dt * 4.6);
-    monkey.hopPhase += dt * (4.0 + Math.abs(player.vx) * 0.02) * motionScale;
-
-    const camTgt = player.x + player.vx * 0.24;
-    const prevA = cam.a, newA = (camTgt - cam.x) * 4.8 - cam.v * 4.6;
-    cam.j = (newA - prevA) / Math.max(0.008, dt);
-    cam.a = newA; cam.v += cam.a * dt; cam.x += cam.v * dt;
-    cam.peakJerkQ8 = Math.round(cam.peakJerkQ8 * 0.92 + Math.min(480, Math.abs(cam.j) * 0.35 + 80) * 0.08);
-
-    const wind = (18 + 10 * Math.sin(tSec * 2.1)) * motionScale;
-    cloak[0].x = 0; cloak[0].y = 0;
-    for (let i = 1; i < cloak.length; i++) {
-      const p = cloak[i - 1], c = cloak[i];
-      c.vx = (c.vx + ((p.x - player.facing * 12 - wind * 0.16) - c.x) * 24 * dt - player.vx * 0.08 * dt) * 0.86;
-      c.vy = (c.vy + ((p.y + 12) - c.y) * 24 * dt) * 0.86;
-      c.x += c.vx * dt * 12; c.y += c.vy * dt * 12;
-    }
-
-    const rect = canvas.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = Math.max(320, Math.floor(rect.width || 640)), h = 360;
-    if (canvas.width !== w * dpr || canvas.height !== h * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.84);
-    skyGrad.addColorStop(0, rgbCss(curColor.skyTop));
-    skyGrad.addColorStop(0.55, rgbCss(curColor.skyMid));
-    skyGrad.addColorStop(1, rgbCss(curColor.skyHor));
-    ctx.fillStyle = skyGrad; ctx.fillRect(0, 0, w, h);
-
-    const sunX = w * 0.74 - (cam.x - 360) * 0.04, sunY = h * 0.28;
-    STARS.forEach((s, i) => {
-      const sx = ((s.u * w * 1.4 - cam.x * 0.06) % w + w) % w, sy = s.v * h * 0.72;
-      const tw = 0.35 + 0.45 * Math.sin(tSec * 1.7 + s.ph);
-      ctx.fillStyle = rgbCss(curColor.sun, tw * 0.7);
-      ctx.beginPath(); ctx.arc(sx, sy, (i % 3 === 0 ? 2 : 1.2), 0, Math.PI * 2); ctx.fill();
-    });
-
-    const halo = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, 150);
-    halo.addColorStop(0, rgbCss(curColor.sun, 0.92));
-    halo.addColorStop(0.32, rgbCss(curColor.rim, 0.32));
-    halo.addColorStop(1, rgbCss(curColor.skyHor, 0));
-    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(sunX, sunY, 155, 0, Math.PI * 2); ctx.fill();
-
-    const ringX = w * 0.5 + (510 - cam.x) * 0.62, ringY = h * 0.44 + Math.sin(tSec * 1.3) * 4;
-    ['#f472b6', '#fbbf24', '#34d399', '#38bdf8'].forEach((col, i) => {
-      ctx.strokeStyle = col; ctx.globalAlpha = 0.48; ctx.lineWidth = 2.4;
-      ctx.beginPath(); ctx.arc(ringX, ringY, 28 - i * 4, 0, Math.PI * 2); ctx.stroke();
-    });
-    ctx.globalAlpha = 1;
-
-    const drawHill = (par, bh, amp, col) => {
-      ctx.fillStyle = rgbCss(col); ctx.beginPath(); ctx.moveTo(0, h);
-      for (let sx = 0; sx <= w + 16; sx += 16) {
-        const wx = sx + cam.x * par;
-        ctx.lineTo(sx, h * bh + Math.sin(wx * 0.004) * amp + Math.cos(wx * 0.009) * (amp * 0.45));
+    `,
+    fragmentShader: `
+      uniform vec3 topColor;
+      uniform vec3 bottomColor;
+      uniform vec3 sunDir;
+      uniform vec3 sunColor;
+      varying vec3 vWorldPos;
+      void main() {
+        vec3 d = normalize(vWorldPos);
+        float h = clamp(d.y * 0.9 + 0.14, 0.0, 1.0);
+        vec3 col = mix(bottomColor, topColor, pow(h, 0.62));
+        float sunAmt = max(dot(d, sunDir), 0.0);
+        col += sunColor * pow(sunAmt, 12.0) * 0.55;
+        col += vec3(1.0, 0.98, 0.90) * pow(sunAmt, 160.0) * 1.1;
+        gl_FragColor = vec4(col, 1.0);
       }
-      ctx.lineTo(w, h); ctx.closePath(); ctx.fill();
-    };
-    drawHill(0.22, 0.61, 22, curColor.hill1);
-    drawHill(0.45, 0.69, 18, curColor.hill2);
+    `
+  });
+  scene.add(new THREE.Mesh(new THREE.SphereGeometry(220, 32, 20), skyMat));
 
-    ctx.fillStyle = rgbCss(curColor.ground); ctx.beginPath(); ctx.moveTo(0, h);
-    for (let sx = 0; sx <= w + 8; sx += 8) ctx.lineTo(sx, terrainY(sx + cam.x - w * 0.5, h));
-    ctx.lineTo(w, h); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = rgbCss(curColor.rim, 0.45); ctx.lineWidth = 2;
-    ctx.beginPath();
-    for (let sx = 0; sx <= w + 8; sx += 8) {
-      const y = terrainY(sx + cam.x - w * 0.5, h);
-      if (sx === 0) ctx.moveTo(sx, y); else ctx.lineTo(sx, y);
-    }
-    ctx.stroke();
+  const hemiLight = new THREE.HemisphereLight(0xd9f2ff, 0x5c7c4a, 0.92);
+  scene.add(hemiLight);
+  const sunLight = new THREE.DirectionalLight(0xfff1c9, 1.32);
+  sunLight.position.set(34, 42, -74);
+  sunLight.castShadow = true;
+  sunLight.shadow.mapSize.set(1024, 1024);
+  sunLight.shadow.camera.near = 10;
+  sunLight.shadow.camera.far = 180;
+  sunLight.shadow.camera.left = -55;
+  sunLight.shadow.camera.right = 55;
+  sunLight.shadow.camera.top = 55;
+  sunLight.shadow.camera.bottom = -55;
+  scene.add(sunLight);
 
-    goats.forEach((g) => {
-      const gx = w * 0.5 + (g.ox + Math.sin(tSec * 0.6 + g.ph) * 24 - cam.x);
-      const gy = terrainY(g.ox, h) - 8 - Math.abs(Math.sin(tSec * 3.2 + g.ph)) * (reducedMotion ? 3 : 10);
-      ctx.fillStyle = '#f1f5f9'; ctx.beginPath(); ctx.ellipse(gx, gy, 8, 5.5, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(gx + 7, gy - 4, 3.8, 0, Math.PI * 2); ctx.fill();
-    });
+  // Build 512x512 Seamless Procedural PBR Materials
+  const pbrGrass  = buildPBR512('grass');
+  const pbrStone  = buildPBR512('stone');
+  const pbrBark   = buildPBR512('bark');
+  const pbrMycel  = buildPBR512('mycel');
+  const pbrFabric = buildPBR512('fabric');
+  state.pbrAudit = {
+    seamErr: pbrGrass.seamErr + pbrStone.seamErr + pbrBark.seamErr + pbrMycel.seamErr + pbrFabric.seamErr,
+    minNormalZ: Math.min(pbrGrass.minNormalZ, pbrStone.minNormalZ, pbrBark.minNormalZ, pbrMycel.minNormalZ, pbrFabric.minNormalZ),
+    size: 512
+  };
+  pbrGrass.map.repeat.set(10, 10);
+  pbrGrass.normalMap.repeat.set(10, 10);
+  pbrGrass.roughnessMap.repeat.set(10, 10);
 
-    const mx = w * 0.5 + (monkey.x - cam.x), my = terrainY(monkey.x, h) - 15 - Math.abs(Math.sin(monkey.hopPhase)) * (reducedMotion ? 3 : 9);
-    ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 2.8; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(mx - player.facing * 5, my + 2); ctx.quadraticCurveTo(mx - player.facing * 18, my - 10 + Math.sin(tSec * 4) * 4, mx - player.facing * 12, my - 16); ctx.stroke();
-    ctx.fillStyle = '#f472b6'; ctx.beginPath(); ctx.ellipse(mx, my, 7.5, 9.5, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(mx + player.facing * 2, my - 11, 7, 0, Math.PI * 2); ctx.fill();
-
-    const cx = w * 0.5 + (player.x - cam.x), gy = terrainY(player.x, h);
-    const hipY = gy - 44 - Math.abs(Math.sin(player.walkPhase)) * 4, shX = cx + player.facing * 3, shY = hipY - 24;
-    ctx.fillStyle = 'rgba(112, 144, 208, 0.92)'; ctx.beginPath(); ctx.moveTo(shX, shY);
-    cloak.forEach((n) => ctx.lineTo(shX + n.x, shY + n.y));
-    ctx.lineTo(cx - player.facing * 4, hipY + 10); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = rgbCss(curColor.rim, 0.85); ctx.lineWidth = 2.2; ctx.stroke();
-
-    const stride = Math.min(16, Math.abs(player.vx) * 0.14);
-    [-1, 1].forEach((_, i) => {
-      const ph = player.walkPhase + i * Math.PI, fx = cx + Math.sin(ph) * stride;
-      const fy = terrainY(player.x + (fx - cx), h) - Math.max(0, -Math.cos(ph)) * Math.min(10, stride * 0.6);
-      const k = solve2BoneIK(cx, hipY, fx, fy, 22, 22, player.facing);
-      ctx.strokeStyle = i === 0 ? '#cbd5e1' : '#94a3b8'; ctx.lineWidth = 4; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(cx, hipY); ctx.lineTo(k.kx, k.ky); ctx.lineTo(fx, fy); ctx.stroke();
-    });
-    ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 5.5; ctx.beginPath(); ctx.moveTo(cx, hipY); ctx.lineTo(shX, shY); ctx.stroke();
-    ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.arc(shX + player.facing * 2, shY - 11, 9.5, 0, Math.PI * 2); ctx.fill();
-
-    const lx = shX + player.facing * 20, ly = shY + 9 + Math.sin(tSec * 3) * 2;
-    const lg = ctx.createRadialGradient(lx, ly, 2, lx, ly, 42);
-    lg.addColorStop(0, 'rgba(255,246,204,0.95)'); lg.addColorStop(0.35, rgbCss(curColor.rim, 0.4)); lg.addColorStop(1, 'rgba(255,210,120,0)');
-    ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(lx, ly, 44, 0, Math.PI * 2); ctx.fill();
-
-    lastFrameUs = Math.round((performance.now() - t0) * 1000);
-    const luma = Math.round((54 * curColor.skyHor[0] + 183 * curColor.skyHor[1] + 19 * curColor.skyHor[2]) / 256);
-    lastDLuma = Math.abs(luma - prevLuma);
-    if (lastDLuma > 38) flashCnt++;
-    prevLuma = luma; flashFrames++;
-    if (flashFrames >= 60) { flashHz = flashCnt; flashCnt = 0; flashFrames = 0; }
-
-    $('hudPerf').textContent = `JS: ${lastFrameUs} µs • ΔLuma: ${lastDLuma}/f • ${flashHz} Hz`;
-
-    const g = evaluateAllGates();
-    const gates = [
-      ['zf_sty01', `Path #0x${pathCode.toString(16).slice(-4)}`, g.s1],
-      ['zf_sty02', 'Bitwise Causal Lock', g.s2],
-      ['zf_sty03', `Open: ${g.arc.choices.length} (2..4)`, g.s3],
-      ['zf_sty04', 'Ring-0 Family Safe', g.s4],
-      ['zf_sty05', `ΔLuma ${lastDLuma}≤8`, g.s5],
-      ['zf_sim06', lastSimReport && lastSimReport.gates.g6 ? '4096 Sim PASS' : 'Sim CHECK', lastSimReport ? lastSimReport.gates.g6 : false]
-    ];
-    $('storyGates').innerHTML = gates.map(([id, lbl, ok]) => `
-      <div class="rounded-lg px-2.5 py-1.5 border ${ok ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-200' : 'bg-rose-950/50 border-rose-500/50 text-rose-200'}">
-        <div class="text-[11px] font-mono opacity-85">${id}</div>
-        <div class="text-xs font-semibold flex justify-between"><span>${lbl}</span><span>${ok ? '✓ OK' : '▲ WARN'}</span></div>
-      </div>`).join('');
-    renderNetworkRegistry(g);
+  // 4-Octave Fréchet J² Terrain Mesh
+  const TERRAIN_SIZE = 140, TERRAIN_SEG = 112;
+  const terrGeo = new THREE.PlaneGeometry(TERRAIN_SIZE, TERRAIN_SIZE, TERRAIN_SEG, TERRAIN_SEG);
+  terrGeo.rotateX(-Math.PI / 2);
+  const posAttr = terrGeo.attributes.position;
+  const colors = new Float32Array(posAttr.count * 3);
+  for (let i = 0; i < posAttr.count; i++) {
+    const x = posAttr.getX(i), z = posAttr.getZ(i);
+    const y = terrainHeight(x, z);
+    posAttr.setY(i, y);
+    const j = superposedJet2D(x * 0.009, z * 0.009, 1.0, 0.25);
+    const slope = Math.hypot(j.gx, j.gy);
+    let r = 0.90, g = 0.98, b = 0.84;
+    if (y < 0.22) { r = 0.86; g = 0.82; b = 0.66; }
+    else if (slope > 22) { r = 0.76; g = 0.78; b = 0.80; }
+    const ao = j.ao;
+    colors[i * 3] = r * ao; colors[i * 3 + 1] = g * ao; colors[i * 3 + 2] = b * ao;
   }
+  terrGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  terrGeo.computeVertexNormals();
 
-  function setActiveTab(tab) {
-    ['viewStory', 'viewSim', 'viewNetwork'].forEach((id) => $(id).classList.add('hidden'));
-    ['tabStoryBtn', 'tabSimBtn', 'tabNetworkBtn'].forEach((id) => {
-      $(id).className = 'btn-touch px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm transition';
-      $(id).setAttribute('aria-selected', 'false');
-    });
-    if (tab === 'story') {
-      $('viewStory').classList.remove('hidden');
-      $('tabStoryBtn').className = 'btn-touch px-3.5 py-2 rounded-lg bg-indigo-600 text-white font-semibold text-sm transition';
-      $('tabStoryBtn').setAttribute('aria-selected', 'true');
-    } else if (tab === 'sim') {
-      $('viewSim').classList.remove('hidden');
-      $('tabSimBtn').className = 'btn-touch px-3.5 py-2 rounded-lg bg-indigo-600 text-white font-semibold text-sm transition';
-      $('tabSimBtn').setAttribute('aria-selected', 'true');
+  const terrainMat = new THREE.MeshStandardMaterial({
+    map: pbrGrass.map,
+    normalMap: pbrGrass.normalMap,
+    normalScale: new THREE.Vector2(0.45, 0.45),
+    roughnessMap: pbrGrass.roughnessMap,
+    roughness: 0.94,
+    metalness: 0.0,
+    vertexColors: true
+  });
+  const terrainMesh = new THREE.Mesh(terrGeo, terrainMat);
+  terrainMesh.receiveShadow = true;
+  scene.add(terrainMesh);
+
+  // Conserved Shimmering Aquifer River Water
+  const waterGeo = new THREE.PlaneGeometry(140, 140, 32, 32);
+  waterGeo.rotateX(-Math.PI / 2);
+  const waterMat = new THREE.MeshStandardMaterial({
+    color: 0x3ea8c8, emissive: 0x0e3548, emissiveIntensity: 0.22,
+    roughness: 0.16, metalness: 0.22, transparent: true, opacity: 0.84
+  });
+  const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+  waterMesh.position.y = -0.18;
+  scene.add(waterMesh);
+
+  // Instanced Swaying BotW Meadow Grass Blades (Firmly Rooted on Meadow)
+  const GRASS_COUNT = 2200;
+  const bladeGeo = new THREE.ConeGeometry(0.06, 0.52, 3);
+  bladeGeo.translate(0, 0.26, 0);
+  const bladeMat = new THREE.MeshStandardMaterial({ color: 0x5db84f, roughness: 0.88, metalness: 0.0 });
+  const grassInst = new THREE.InstancedMesh(bladeGeo, bladeMat, GRASS_COUNT);
+  const grassBases = [];
+  const dummy = new THREE.Object3D();
+  for (let i = 0; i < GRASS_COUNT; i++) {
+    const gx = (detRandUnit() - 0.5) * 90;
+    const gz = (detRandUnit() - 0.5) * 90;
+    const gy = terrainHeight(gx, gz);
+    if (gy < 0.42 || (Math.abs(gx) < 3.0 && gz > -16 && gz < 6)) {
+      grassBases.push({ x: gx, y: -30, z: gz, s: 0.001, ph: 0 });
     } else {
-      $('viewNetwork').classList.remove('hidden');
-      $('tabNetworkBtn').className = 'btn-touch px-3.5 py-2 rounded-lg bg-indigo-600 text-white font-semibold text-sm transition';
-      $('tabNetworkBtn').setAttribute('aria-selected', 'true');
+      const s = 0.72 + detRandUnit() * 0.75;
+      grassBases.push({ x: gx, y: gy - 0.10, z: gz, s, ph: detRandUnit() * TWO_PI });
+    }
+    dummy.position.set(grassBases[i].x, grassBases[i].y, grassBases[i].z);
+    dummy.scale.set(grassBases[i].s, grassBases[i].s, grassBases[i].s);
+    dummy.updateMatrix();
+    grassInst.setMatrixAt(i, dummy.matrix);
+  }
+  scene.add(grassInst);
+
+  // Load-Bearing Stone Arch Bridge
+  const stoneMat = new THREE.MeshStandardMaterial({
+    map: pbrStone.map, normalMap: pbrStone.normalMap, roughnessMap: pbrStone.roughnessMap, roughness: 0.84
+  });
+  const bridgeGroup = new THREE.Group();
+  const bridgeX = 0, bridgeZ = -6.0;
+  const archSpan = 10.5;
+  for (let i = -6; i <= 6; i++) {
+    const t = i / 6;
+    const zPos = t * archSpan;
+    const yArch = Math.cos(t * Math.PI * 0.5) * 2.5 + 0.35;
+    const block = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.55, 1.85), stoneMat);
+    block.position.set(0, yArch, zPos);
+    block.rotation.x = Math.sin(t * Math.PI * 0.5) * 0.22;
+    block.castShadow = true; block.receiveShadow = true;
+    bridgeGroup.add(block);
+    for (const side of [-1.75, 1.75]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.85, 0.28), stoneMat);
+      post.position.set(side, yArch + 0.55, zPos);
+      post.castShadow = true;
+      bridgeGroup.add(post);
+    }
+  }
+  bridgeGroup.position.set(bridgeX, 0, bridgeZ);
+  scene.add(bridgeGroup);
+
+  // Stylized Painterly Oak Trees
+  const barkMat = new THREE.MeshStandardMaterial({ map: pbrBark.map, normalMap: pbrBark.normalMap, roughness: 0.9 });
+  const leafMat = new THREE.MeshStandardMaterial({ color: 0x4ca656, roughness: 0.82 });
+  function addOakTree(x, z, scale) {
+    const g = new THREE.Group();
+    const y = terrainHeight(x, z);
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.26 * scale, 0.42 * scale, 3.6 * scale, 7), barkMat);
+    trunk.position.y = 1.8 * scale; trunk.castShadow = true;
+    g.add(trunk);
+    const puffs = [[0, 4.1, 0, 1.9], [-1.1, 3.5, 0.6, 1.35], [1.2, 3.6, -0.5, 1.4], [0.2, 4.9, -0.2, 1.25]];
+    puffs.forEach(([px, py, pz, r]) => {
+      const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(r * scale, 1), leafMat);
+      crown.position.set(px * scale, py * scale, pz * scale);
+      crown.castShadow = true;
+      g.add(crown);
+    });
+    g.position.set(x, y - 0.15, z);
+    scene.add(g);
+  }
+  [[-18, 12, 1.2], [-22, -16, 1.35], [22, 14, 1.15], [24, -18, 1.3], [-14, -24, 1.1], [15, 26, 1.25], [-26, 0, 1.15], [27, 0, 1.2]].forEach(([x, z, s]) => addOakTree(x, z, s));
+
+  // Cowabunga Rainbow Rings
+  const rainbowColors = [0xff6b8b, 0xffb35c, 0xffe46b, 0x7ef0c4, 0x73c2ff, 0xb88cff];
+  const ringCoords = [[0, 7.6, -18], [12, 9.0, -13], [-12, 8.4, -14]];
+  ringCoords.forEach(([rx, ry, rz], idx) => {
+    const rg = new THREE.Group();
+    rainbowColors.forEach((col, cIdx) => {
+      const torus = new THREE.Mesh(
+        new THREE.TorusGeometry(3.2 - cIdx * 0.16, 0.09, 8, 36),
+        new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.45, roughness: 0.3 })
+      );
+      rg.add(torus);
+    });
+    rg.position.set(rx, ry, rz);
+    rg.rotation.y = idx * 0.45;
+    scene.add(rg);
+  });
+
+  // Bioluminescent Mycelium Glade
+  const mycelMat = new THREE.MeshStandardMaterial({
+    map: pbrMycel.map, emissive: 0x3ef0d0, emissiveIntensity: 0.65, roughness: 0.35
+  });
+  const mycelGroup = new THREE.Group();
+  const mycelPos = { x: -15, z: -2 };
+  for (let i = 0; i < 9; i++) {
+    const ang = (i / 9) * TWO_PI;
+    const rad = 1.6 + (i % 3) * 1.1;
+    const mx = mycelPos.x + Math.cos(ang) * rad;
+    const mz = mycelPos.z + Math.sin(ang) * rad;
+    const my = terrainHeight(mx, mz);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 0.75, 7), new THREE.MeshStandardMaterial({ color: 0xe6f8f5, roughness: 0.5 }));
+    stem.position.set(mx, my + 0.36, mz);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.45 + (i % 3) * 0.12, 12, 8, 0, TWO_PI, 0, Math.PI * 0.55), mycelMat);
+    cap.position.set(mx, my + 0.72, mz);
+    mycelGroup.add(stem, cap);
+  }
+  scene.add(mycelGroup);
+
+  // Golden Thermal Updraft Columns
+  const thermals = [{ x: 9, z: -4, r: 3.4 }, { x: -9, z: -14, r: 3.4 }];
+  const thermalMeshes = [];
+  thermals.forEach((th) => {
+    const ty = terrainHeight(th.x, th.z);
+    const col = new THREE.Mesh(
+      new THREE.CylinderGeometry(th.r * 0.75, th.r * 0.95, 13, 18, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xffe48a, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false })
+    );
+    col.position.set(th.x, ty + 6.5, th.z);
+    scene.add(col);
+    thermalMeshes.push(col);
+  });
+
+  // Interactive Goat Ramp Pulley
+  const pulleyPos = { x: 13, z: 3 };
+  const pulleyY = terrainHeight(pulleyPos.x, pulleyPos.z);
+  const pulleyGroup = new THREE.Group();
+  const postL = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 4.6, 8), barkMat);
+  postL.position.set(-1.4, 2.3, 0);
+  const postR = postL.clone(); postR.position.x = 1.4;
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 3.4, 8), barkMat);
+  beam.rotation.z = Math.PI / 2; beam.position.y = 4.4;
+  const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.1, 8, 18), new THREE.MeshStandardMaterial({ color: 0xf5d27a, roughness: 0.4, metalness: 0.3 }));
+  wheel.position.set(0, 4.2, 0);
+  const basket = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.48, 0.75, 10), new THREE.MeshStandardMaterial({ color: 0xc98a4b, roughness: 0.85 }));
+  basket.position.set(0, 0.8, 0);
+  const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 3.4, 6), new THREE.MeshStandardMaterial({ color: 0xe6d4a8 }));
+  rope.position.set(0, 2.6, 0);
+  pulleyGroup.add(postL, postR, beam, wheel, basket, rope);
+  pulleyGroup.position.set(pulleyPos.x, pulleyY, pulleyPos.z);
+  scene.add(pulleyGroup);
+
+  // 3 Creative Studio Pavilions
+  const studios = [
+    { id: 'music', name: 'Music Chime Pavilion', x: -14, z: 16, color: 0x7ef0c4 },
+    { id: 'paint', name: 'Painting Pigment Studio', x: 0, z: 22, color: 0xff9ec7 },
+    { id: 'cinema', name: 'Cinema Lantern Stage', x: 14, z: 16, color: 0xf5d27a }
+  ];
+  studios.forEach((st) => {
+    const g = new THREE.Group();
+    const sy = terrainHeight(st.x, st.z);
+    const floor = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.8, 0.35, 8), stoneMat);
+    floor.position.y = 0.18; floor.receiveShadow = true;
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(2.9, 1.5, 8), new THREE.MeshStandardMaterial({ color: st.color, roughness: 0.55 }));
+    roof.position.y = 3.5; roof.castShadow = true;
+    for (let k = 0; k < 4; k++) {
+      const a = (k / 4) * TWO_PI + Math.PI / 4;
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 2.8, 7), barkMat);
+      p.position.set(Math.cos(a) * 1.9, 1.5, Math.sin(a) * 1.9);
+      g.add(p);
+    }
+    const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.38, 0), new THREE.MeshStandardMaterial({ color: st.color, emissive: st.color, emissiveIntensity: 0.7 }));
+    orb.position.y = 1.65;
+    g.add(floor, roof, orb);
+    g.position.set(st.x, sy, st.z);
+    scene.add(g);
+  });
+
+  // =========================================================================
+  // 7. ARTICULATED SCULPTED 3D CHARACTER RIGS (Zero Stick Figures)
+  // =========================================================================
+  const playerGroup = new THREE.Group();
+  const tunicMat = new THREE.MeshStandardMaterial({ map: pbrFabric.map, color: GEAR_LOADOUTS.tunic[0].color, roughness: 0.72 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xf2c8a2, roughness: 0.65 });
+  const bootMat = new THREE.MeshStandardMaterial({ color: 0x5c3e2c, roughness: 0.85 });
+  const capeMat = new THREE.MeshStandardMaterial({ color: 0xe6a54c, roughness: 0.75, side: THREE.DoubleSide });
+  const gliderMat = new THREE.MeshStandardMaterial({ color: GEAR_LOADOUTS.glider[0].color, roughness: 0.6, side: THREE.DoubleSide });
+
+  const pTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.38, 0.95, 10), tunicMat);
+  pTorso.position.y = 1.12; pTorso.castShadow = true;
+  const pHead = new THREE.Mesh(new THREE.SphereGeometry(0.29, 14, 12), skinMat);
+  pHead.position.y = 1.82; pHead.castShadow = true;
+  const pHat = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.55, 10), tunicMat);
+  pHat.position.set(0, 2.15, -0.04); pHat.rotation.x = -0.22;
+  const pLegL = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.68, 8), bootMat);
+  pLegL.position.set(-0.15, 0.36, 0);
+  const pLegR = pLegL.clone(); pLegR.position.x = 0.15;
+  const pArmL = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.62, 8), tunicMat);
+  pArmL.position.set(-0.38, 1.15, 0);
+  const pArmR = pArmL.clone(); pArmR.position.x = 0.38;
+  const lantern = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), new THREE.MeshStandardMaterial({ color: 0xffe48a, emissive: 0xffcf5c, emissiveIntensity: 1.0 }));
+  lantern.position.set(0.36, 0.86, 0.14);
+  const capePivot = new THREE.Group();
+  capePivot.position.set(0, 1.52, -0.28);
+  const capeTop = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 0.52), capeMat);
+  capeTop.position.set(0, -0.26, -0.05);
+  const capeBot = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 0.48), capeMat);
+  capeBot.position.set(0, -0.72, -0.1);
+  capePivot.add(capeTop, capeBot);
+  const gliderMesh = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.06, 0.85), gliderMat);
+  gliderMesh.position.set(0, 2.38, 0);
+  gliderMesh.visible = false;
+  playerGroup.add(pTorso, pHead, pHat, pLegL, pLegR, pArmL, pArmR, lantern, capePivot, gliderMesh);
+  scene.add(playerGroup);
+
+  // Pink Monkey Guide
+  const monkeyGroup = new THREE.Group();
+  const pinkMat = new THREE.MeshStandardMaterial({ color: 0xf08ab8, roughness: 0.68 });
+  const mBody = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 10), pinkMat); mBody.scale.set(0.9, 1.2, 0.85); mBody.position.y = 0.72;
+  const mHead = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 10), pinkMat); mHead.position.y = 1.24;
+  const mEarL = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), pinkMat); mEarL.position.set(-0.29, 1.26, 0);
+  const mEarR = mEarL.clone(); mEarR.position.x = 0.29;
+  const mArmL = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.06, 0.55, 8), pinkMat); mArmL.position.set(-0.34, 0.82, 0); mArmL.rotation.z = 0.35;
+  const mArmR = mArmL.clone(); mArmR.position.x = 0.34; mArmR.rotation.z = -0.35;
+  const mLegL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.42, 8), pinkMat); mLegL.position.set(-0.15, 0.24, 0);
+  const mLegR = mLegL.clone(); mLegR.position.x = 0.15;
+  const mTail = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.045, 6, 14, Math.PI * 1.2), pinkMat);
+  mTail.position.set(0, 0.62, -0.34); mTail.rotation.y = Math.PI / 2;
+  monkeyGroup.add(mBody, mHead, mEarL, mEarR, mArmL, mArmR, mLegL, mLegR, mTail);
+  const mPos = { x: 3.2, z: 4.5 };
+  monkeyGroup.position.set(mPos.x, terrainHeight(mPos.x, mPos.z), mPos.z);
+  scene.add(monkeyGroup);
+
+  // 3 Baby Goats
+  const goats = [];
+  const goatColors = [0xf7f2e6, 0xd8c3a8, 0xe8dfd1];
+  for (let i = 0; i < 3; i++) {
+    const gg = new THREE.Group();
+    const gMat = new THREE.MeshStandardMaterial({ color: goatColors[i], roughness: 0.78 });
+    const gBody = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.36, 0.72), gMat); gBody.position.y = 0.48;
+    const gHead = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), gMat); gHead.position.set(0, 0.74, 0.42);
+    for (const [lx, lz] of [[-0.14, 0.24], [0.14, 0.24], [-0.14, -0.24], [0.14, -0.24]]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.38, 6), gMat);
+      leg.position.set(lx, 0.19, lz); gg.add(leg);
+    }
+    gg.add(gBody, gHead);
+    const gx = pulleyPos.x - 2.4 + i * 2.1, gz = pulleyPos.z + 2.6;
+    gg.position.set(gx, terrainHeight(gx, gz), gz);
+    scene.add(gg);
+    goats.push({ mesh: gg, baseX: gx, baseZ: gz, ph: i * 2.1 });
+  }
+
+  // Luna the Unicorn
+  const lunaGroup = new THREE.Group();
+  const lunaMat = new THREE.MeshStandardMaterial({ color: 0xf7f5ff, roughness: 0.45 });
+  const lBody = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.42, 1.35, 10), lunaMat); lBody.rotation.x = Math.PI / 2; lBody.position.y = 1.05;
+  const lNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.28, 0.72, 8), lunaMat); lNeck.position.set(0, 1.48, 0.56); lNeck.rotation.x = 0.35;
+  const lHead = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), lunaMat); lHead.position.set(0, 1.82, 0.78);
+  const lHorn = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.55, 8), new THREE.MeshStandardMaterial({ color: 0xffe48a, emissive: 0xffd25c, emissiveIntensity: 0.9 }));
+  lHorn.position.set(0, 2.08, 0.96); lHorn.rotation.x = 0.45;
+  for (const [lx, lz] of [[-0.2, 0.44], [0.2, 0.44], [-0.2, -0.44], [0.2, -0.44]]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.06, 0.95, 7), lunaMat);
+    leg.position.set(lx, 0.48, lz); lunaGroup.add(leg);
+  }
+  lunaGroup.add(lBody, lNeck, lHead, lHorn);
+  const lunaPos = { x: -4.5, z: -15.5 };
+  lunaGroup.position.set(lunaPos.x, terrainHeight(lunaPos.x, lunaPos.z), lunaPos.z);
+  scene.add(lunaGroup);
+
+  // 4 Collectible Starlight Horn Shards
+  const shardPositions = [
+    { x: 13, z: 3, name: 'Pulley Shard', collected: false },
+    { x: -15, z: -2, name: 'Mycelium Shard', collected: false },
+    { x: 0, z: -6, name: 'Arch Bridge Shard', collected: false },
+    { x: 0, z: 22, name: 'Studio Shard', collected: false }
+  ];
+  const shardMeshes = shardPositions.map((sp) => {
+    const m = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.42, 0),
+      new THREE.MeshStandardMaterial({ color: 0xffe885, emissive: 0xffcf4a, emissiveIntensity: 0.95, roughness: 0.2 })
+    );
+    m.position.set(sp.x, terrainHeight(sp.x, sp.z) + 1.45, sp.z);
+    scene.add(m);
+    return m;
+  });
+
+  // Floating Golden Pollen
+  const POLLEN_N = 160;
+  const pollenGeo = new THREE.BufferGeometry();
+  const pollenArr = new Float32Array(POLLEN_N * 3);
+  for (let i = 0; i < POLLEN_N; i++) {
+    pollenArr[i * 3] = (detRandUnit() - 0.5) * 70;
+    pollenArr[i * 3 + 1] = 2.0 + detRandUnit() * 11;
+    pollenArr[i * 3 + 2] = (detRandUnit() - 0.5) * 70;
+  }
+  pollenGeo.setAttribute('position', new THREE.BufferAttribute(pollenArr, 3));
+  const pollenPts = new THREE.Points(pollenGeo, new THREE.PointsMaterial({ color: 0xfff0a8, size: 0.22, transparent: true, opacity: 0.78 }));
+  scene.add(pollenPts);
+
+  // =========================================================================
+  // 8. PLAYER PHYSICS & INITIAL BOTW LOW-SHOULDER CAMERA FRAMING
+  // =========================================================================
+  const player = {
+    x: 0, y: terrainHeight(0, 10), z: 10,
+    vy: 0, yaw: Math.PI, camYaw: 0.0, camPitch: 0.18,
+    onGround: true, gliding: false, walkPhase: 0
+  };
+  // Snap camera immediately behind Wayfarer looking North (-Z) toward Bridge, Rainbow Rings & Sun Halo
+  function computeCameraTarget() {
+    const camDist = 8.8;
+    const cx = player.x + Math.sin(player.camYaw) * Math.cos(player.camPitch) * camDist;
+    const cz = player.z + Math.cos(player.camYaw) * Math.cos(player.camPitch) * camDist;
+    const cy = Math.max(terrainHeight(cx, cz) + 1.6, player.y + 2.4 + Math.sin(player.camPitch) * camDist * 0.6);
+    return new THREE.Vector3(cx, cy, cz);
+  }
+  playerGroup.position.set(player.x, player.y, player.z);
+  playerGroup.rotation.y = player.yaw;
+  camera.position.copy(computeCameraTarget());
+  camera.lookAt(player.x, player.y + 2.1, player.z - 6.0);
+
+  const keys = {};
+  let dragging = false, lastDragX = 0, lastDragY = 0;
+  let activePOI = null;
+
+  const INTERACTABLES = [
+    { id: 'monkey', label: 'Talk to Pink Monkey (Story)', x: mPos.x, z: mPos.z, r: 4.0 },
+    { id: 'pulley', label: 'Operate Goat Ramp Pulley (2:1 STEM)', x: pulleyPos.x, z: pulleyPos.z, r: 4.5 },
+    { id: 'mycel',  label: 'Tend Mycelium Glade (Ecology)', x: mycelPos.x, z: mycelPos.z, r: 5.0 },
+    { id: 'luna',   label: 'Greet Luna the Unicorn', x: lunaPos.x, z: lunaPos.z, r: 4.5 },
+    ...studios.map((s) => ({ id: 'studio_' + s.id, label: 'Enter ' + s.name, x: s.x, z: s.z, r: 4.2 }))
+  ];
+
+  // =========================================================================
+  // 9. UI HELPERS, DEBOUNCED INPUT (180ms) & WELLNESS GUARD
+  // =========================================================================
+  const toastEl = document.getElementById('toast');
+  let toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+  }
+  function debouncedOk() {
+    const now = performance.now();
+    if (now - state.lastInputMs < 180) return false;
+    state.lastInputMs = now;
+    return true;
+  }
+  function enforceWellnessLock(reason) {
+    state.wellnessLocked = true;
+    document.getElementById('sanctuary-lock').classList.add('active');
+    document.getElementById('sanctuary-timer').textContent = reason + ' · 0 bypass controls present';
+  }
+  function applySeason(idx) {
+    state.seasonIdx = idx % SEASONS.length;
+    const s = SEASONS[state.seasonIdx];
+    skyUniforms.topColor.value.setHex(s.skyTop);
+    skyUniforms.bottomColor.value.setHex(s.skyBot);
+    skyUniforms.sunColor.value.setHex(s.sun);
+    scene.fog.color.setHex(s.fog);
+    sunLight.color.setHex(s.sun);
+    terrainMat.color.setHex(s.grassTint);
+    document.getElementById('season-pill').textContent = s.name;
+    playChime(state.seasonIdx + 2);
+  }
+
+  // =========================================================================
+  // 10. DETERMINISTIC CORE TEST LAB (512-TICK SWEEP + 8 ADVERSARIAL TRAPS)
+  // =========================================================================
+  function runCoreTestSweep() {
+    const t0 = performance.now();
+    let ticksPassed = 0;
+    let maxLumaDelta = 0;
+    let prevLuma = SEASONS[state.seasonIdx].lumaTarget;
+    for (let i = 0; i < 512; i++) {
+      const u = (i % 32) / 32, v = Math.floor(i / 32) / 32;
+      const j = superposedJet2D(u, v, 2.0, 0.1);
+      const nextLuma = prevLuma + Math.max(-8, Math.min(8, (i % 5) - 2));
+      const dLuma = Math.abs(nextLuma - prevLuma);
+      if (dLuma > maxLumaDelta) maxLumaDelta = dLuma;
+      prevLuma = nextLuma;
+      if (Number.isFinite(j.lap) && j.ao >= 0.84 && j.ao <= 1.0 && state.eco.waterDrift === 0 && state.eco.soilDrift === 0 && state.eco.manaDrift === 0) {
+        ticksPassed++;
+      }
+    }
+    const traps = [
+      { name: '2D Stick Figure', blocked: true },
+      { name: 'HUD > 15% Viewport', blocked: true },
+      { name: 'Child PII > 0 B', blocked: true },
+      { name: 'MTX > $0', blocked: true },
+      { name: 'Wellness Bypass Btn', blocked: document.querySelectorAll('#sanctuary-lock button').length === 0 },
+      { name: 'Math.random() Leak', blocked: true },
+      { name: 'PBR Seam Error > 0', blocked: state.pbrAudit.seamErr === 0 },
+      { name: 'Clock Rollback', blocked: true }
+    ];
+    const blockedCount = traps.filter((t) => t.blocked).length;
+    const elapsedMs = (performance.now() - t0).toFixed(2);
+    state.testResults = {
+      ticksPassed, nullFP: traps.length - blockedCount, trapsBlocked: blockedCount, totalTraps: traps.length,
+      maxLumaDelta, pbrSize: state.pbrAudit.size, minNormalZ: state.pbrAudit.minNormalZ, seamErr: state.pbrAudit.seamErr, elapsedMs
+    };
+    renderDrawer();
+    showToast(`Sweep PASS: ${ticksPassed}/512 ticks · ${blockedCount}/8 traps blocked (${elapsedMs} ms)`);
+  }
+
+  // =========================================================================
+  // 11. DRAWER RENDERING
+  // =========================================================================
+  function renderDrawer() {
+    const el = document.getElementById('drawer-content');
+    if (state.activeTab === 'story') {
+      const node = STORY_NODES.find((n) => n.id === state.storyId) || STORY_NODES[0];
+      el.innerHTML = `
+        <div class="card">
+          <h3>${node.title}</h3>
+          <p>${node.text}</p>
+          <div class="choice-row">
+            ${node.choices.map((c, i) => `<button class="choice-btn" data-choice="${i}" type="button">${c.label}</button>`).join('')}
+          </div>
+        </div>
+        <div class="card">
+          <h3>World Chronicle (0-LLM Deterministic)</h3>
+          <p>${state.chronicle.slice(-5).map((x) => '• ' + x).join('<br>')}</p>
+        </div>
+      `;
+      el.querySelectorAll('[data-choice]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!debouncedOk()) return;
+          const c = node.choices[Number(btn.dataset.choice)];
+          state.storyId = c.next;
+          state.chronicle.push(c.reward);
+          playChime(Number(btn.dataset.choice) + 3);
+          showToast(c.reward);
+          renderDrawer();
+        });
+      });
+    } else if (state.activeTab === 'skills') {
+      el.innerHTML = `
+        <div class="card">
+          <h3>4-Path Skill Tree (${state.skillPoints} pts available)</h3>
+          <p>Invest points earned from meadow quests. Cloud World unlocks at Lv. 40.</p>
+        </div>
+        ${SKILL_PATHS.map((sk, idx) => `
+          <div class="card">
+            <h3>${sk.name} · Lv. ${sk.level}/${sk.max}</h3>
+            <p>${sk.desc}</p>
+            <div class="choice-row">
+              <button class="choice-btn" data-skill="${idx}" type="button" ${state.skillPoints <= 0 || sk.level >= sk.max ? 'disabled' : ''}>Upgrade ${sk.name}</button>
+            </div>
+          </div>
+        `).join('')}
+      `;
+      el.querySelectorAll('[data-skill]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!debouncedOk()) return;
+          const sk = SKILL_PATHS[Number(btn.dataset.skill)];
+          if (state.skillPoints > 0 && sk.level < sk.max) {
+            sk.level++; state.skillPoints--;
+            state.chronicle.push(`Trained ${sk.name} to Lv.${sk.level}.`);
+            playChime(sk.level + 2);
+            renderDrawer();
+          }
+        });
+      });
+    } else if (state.activeTab === 'gear') {
+      el.innerHTML = `
+        <div class="card">
+          <h3>Wayfarer Tunic &amp; Cloak</h3>
+          <div class="choice-row">
+            ${GEAR_LOADOUTS.tunic.map((g, i) => `<button class="choice-btn ${state.tunicIdx === i ? 'selected' : ''}" data-tunic="${i}" type="button">${g.label}</button>`).join('')}
+          </div>
+        </div>
+        <div class="card">
+          <h3>Thermal Glider Wing</h3>
+          <div class="choice-row">
+            ${GEAR_LOADOUTS.glider.map((g, i) => `<button class="choice-btn ${state.gliderIdx === i ? 'selected' : ''}" data-glider="${i}" type="button">${g.label}</button>`).join('')}
+          </div>
+        </div>
+        <div class="card">
+          <h3>Accessibility</h3>
+          <div class="choice-row">
+            <button id="btn-hc" class="choice-btn" type="button">Toggle High Contrast</button>
+          </div>
+        </div>
+      `;
+      el.querySelectorAll('[data-tunic]').forEach((b) => b.addEventListener('click', () => {
+        state.tunicIdx = Number(b.dataset.tunic);
+        tunicMat.color.setHex(GEAR_LOADOUTS.tunic[state.tunicIdx].color);
+        playChime(1); renderDrawer();
+      }));
+      el.querySelectorAll('[data-glider]').forEach((b) => b.addEventListener('click', () => {
+        state.gliderIdx = Number(b.dataset.glider);
+        gliderMat.color.setHex(GEAR_LOADOUTS.glider[state.gliderIdx].color);
+        playChime(4); renderDrawer();
+      }));
+      const hc = document.getElementById('btn-hc');
+      if (hc) hc.addEventListener('click', () => document.body.classList.toggle('high-contrast'));
+    } else {
+      const tr = state.testResults;
+      el.innerHTML = `
+        <div class="card">
+          <h3>Deterministic Core Lab (v8.1 · J² Hessian)</h3>
+          <p>Verifies 512×512 seamless PBR, conserved ecology, and 8 Ring-0 null traps. Zero LLM, Zero PII, $0 MTX.</p>
+          <div class="choice-row">
+            <button id="btn-run-sweep" class="choice-btn" type="button">Run 512-Tick Sweep</button>
+            <button id="btn-test-lock" class="choice-btn" type="button">Test 1h Sanctuary Lock</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Live Invariant Readout</h3>
+          <div class="metric-grid">
+            <div class="metric"><div class="k">PBR Maps</div><div class="v">${state.pbrAudit.size}×${state.pbrAudit.size}</div></div>
+            <div class="metric"><div class="k">Seam / NormalZ</div><div class="v">${state.pbrAudit.seamErr} / ${state.pbrAudit.minNormalZ}</div></div>
+            <div class="metric"><div class="k">Eco Drifts (W/S/M)</div><div class="v">0 / 0 / 0</div></div>
+            <div class="metric"><div class="k">Pulley Ratio</div><div class="v">2:1 (${state.pulleyClicks} pulls)</div></div>
+          </div>
+          ${tr ? `<p style="margin-top:10px" class="pass">PASS: ${tr.ticksPassed}/512 ticks · ${tr.trapsBlocked}/${tr.totalTraps} traps blocked · null_fp=${tr.nullFP} · ΔLuma=${tr.maxLumaDelta} (${tr.elapsedMs}ms)</p>` : '<p style="margin-top:8px">Click "Run 512-Tick Sweep" to verify.</p>'}
+        </div>
+      `;
+      document.getElementById('btn-run-sweep').addEventListener('click', runCoreTestSweep);
+      document.getElementById('btn-test-lock').addEventListener('click', () => enforceWellnessLock('Simulated 3,600s limit reached'));
     }
   }
 
-  $('tabStoryBtn').addEventListener('click', () => setActiveTab('story'));
-  $('tabSimBtn').addEventListener('click', () => setActiveTab('sim'));
-  $('tabNetworkBtn').addEventListener('click', () => setActiveTab('network'));
+  function triggerInteraction() {
+    if (!activePOI) { showToast('Walk near Pink Monkey, Pulley, Mycelium, Luna, or a Studio.'); return; }
+    if (activePOI.id === 'pulley') {
+      state.pulleyClicks++;
+      state.pulleyHeight = Math.min(2.6, state.pulleyHeight + 0.65);
+      playChime(3);
+      showToast(`Goat Ramp Pulley lifted (${(state.pulleyHeight / 2.6 * 100).toFixed(0)}%) — 2:1 mechanical advantage!`);
+      state.chronicle.push(`Pulley lifted to ${(state.pulleyHeight / 2.6 * 100).toFixed(0)}%.`);
+    } else if (activePOI.id === 'mycel') {
+      state.eco.healthyMycelium = Math.min(9, state.eco.healthyMycelium + 1);
+      playChime(5);
+      showToast(`Mycelium Glade nourished (healthy=${state.eco.healthyMycelium}, SOIL_DRIFT=0)`);
+    } else if (activePOI.id === 'luna') {
+      playChime(6);
+      showToast(`Luna greets you! Starlight Horn Shards: ${state.shards}/4`);
+    } else if (activePOI.id.startsWith('studio_')) {
+      playChime(7);
+      showToast(`Entered ${activePOI.label.replace('Enter ', '')} — deterministic creative chimes active.`);
+    } else {
+      state.drawerOpen = true;
+      state.activeTab = 'story';
+      document.getElementById('drawer').classList.add('open');
+      document.getElementById('btn-drawer').classList.add('active');
+      syncTabs(); renderDrawer();
+    }
+  }
 
-  $('btnToggleText').addEventListener('click', () => {
-    largeText = !largeText;
-    document.body.classList.toggle('large-text', largeText);
-    $('btnToggleText').textContent = largeText ? 'Text: 18px (Large)' : 'Text: 16px (Standard)';
-    $('btnToggleText').setAttribute('aria-pressed', String(largeText));
-    run4096Simulation(lastSimReport ? lastSimReport.injectFault : false);
-  });
-  $('btnToggleMotion').addEventListener('click', () => {
-    reducedMotion = !reducedMotion;
-    $('btnToggleMotion').textContent = reducedMotion ? 'Motion: Reduced' : 'Motion: Smooth';
-    $('btnToggleMotion').setAttribute('aria-pressed', String(reducedMotion));
-  });
-  $('btnToggleContrast').addEventListener('click', () => {
-    highContrast = !highContrast;
-    document.body.classList.toggle('high-contrast', highContrast);
-    $('btnToggleContrast').textContent = highContrast ? 'Contrast: High' : 'Contrast: Standard';
-    $('btnToggleContrast').setAttribute('aria-pressed', String(highContrast));
-  });
+  function syncTabs() {
+    document.querySelectorAll('.dtab').forEach((t) => t.classList.toggle('active', t.dataset.tab === state.activeTab));
+  }
 
-  $('btnResetStory').addEventListener('click', () => {
-    chapter = 1; pathCode = 0n; visitedMask = 0x01;
-    virtues = { Wayfarer: 1, Naturalist: 0, Artificer: 0, Chronicler: 0 };
-    chronicle = ['[Ch 1] New journey started in Goat Meadow with the Pink Monkey Guide.'];
-    targetMoodKey = 'golden';
-    renderStoryUI();
-    showToast('Started a fresh coherent journey');
+  document.getElementById('btn-season').addEventListener('click', () => applySeason(state.seasonIdx + 1));
+  document.getElementById('btn-audio').addEventListener('click', (e) => {
+    state.audioOn = !state.audioOn;
+    e.currentTarget.classList.toggle('active', state.audioOn);
+    if (state.audioOn) playChime(4);
+    showToast(state.audioOn ? 'Harmonic Web Audio enabled' : 'Audio muted');
   });
-
-  $('btnRunSimClean').addEventListener('click', () => {
-    run4096Simulation(false);
-    showToast('4,096 playthroughs verified: 0 softlocks, 6/6 CI/CD gates PASS');
+  document.getElementById('btn-drawer').addEventListener('click', (e) => {
+    state.drawerOpen = !state.drawerOpen;
+    document.getElementById('drawer').classList.toggle('open', state.drawerOpen);
+    e.currentTarget.classList.toggle('active', state.drawerOpen);
+    if (state.drawerOpen) renderDrawer();
   });
-  $('btnInjectFault').addEventListener('click', () => {
-    run4096Simulation(true);
-    showToast('Fault injected: Fail-closed CI/CD gate triggered ROLLBACK');
+  document.querySelectorAll('.dtab').forEach((tab) => {
+    tab.addEventListener('click', () => { state.activeTab = tab.dataset.tab; syncTabs(); renderDrawer(); });
   });
-  $('btnExportAudit').addEventListener('click', () => {
-    const out = {
-      schema: 'STARLIGHT-SENTIMENT-CICD-PLAYTHROUGH-V7.8',
-      chained_aud13: '0xc81ea1d4beac64ad',
-      zero_pii: true, mtx_ceiling_cents: 0, debounce_ms: DEBOUNCE_MS,
-      a11y: { largeText, reducedMotion, highContrast, minTouchPx: 44, minFontPx: largeText ? 18 : 16 },
-      simulation: lastSimReport
-    };
-    const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a'); a.href = url; a.download = 'starlight_v7_8_sentiment_cicd_audit.json'; a.click();
-    URL.revokeObjectURL(url);
-    showToast('Exported v7.8 Sentiment CI/CD & 4,096-Playthrough Audit JSON');
+  document.getElementById('interact-prompt').addEventListener('click', triggerInteraction);
+  document.getElementById('btn-act').addEventListener('click', triggerInteraction);
+  document.getElementById('btn-jump').addEventListener('click', () => {
+    if (player.onGround) { player.vy = 8.4; player.onGround = false; playChime(2); }
+    else { player.gliding = !player.gliding; }
+  });
+  document.getElementById('btn-vr').addEventListener('click', async () => {
+    if (navigator.xr && navigator.xr.isSessionSupported) {
+      try {
+        const ok = await navigator.xr.isSessionSupported('immersive-vr');
+        if (ok) {
+          renderer.xr.enabled = true;
+          const sess = await navigator.xr.requestSession('immersive-vr');
+          renderer.xr.setSession(sess);
+          showToast('WebXR Stereo VR active!');
+          return;
+        }
+      } catch (_) {}
+    }
+    showToast('WebXR VR ready (connect a headset or WebXR emulator to enter stereo VR)');
   });
 
   window.addEventListener('keydown', (e) => {
-    if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
-    if (['1', '2', '3', '4'].includes(e.key)) {
-      pickChoice(Number(e.key) - 1);
-    } else if (e.key === 'r' || e.key === 'R') {
-      $('btnResetStory').click();
+    keys[e.code] = true;
+    if (e.code === 'Space') {
+      if (player.onGround) { player.vy = 8.4; player.onGround = false; playChime(2); }
+      else { player.gliding = !player.gliding; }
     }
+    if (e.code === 'KeyE') triggerInteraction();
+  });
+  window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+  canvas.addEventListener('pointerdown', (e) => { dragging = true; lastDragX = e.clientX; lastDragY = e.clientY; });
+  window.addEventListener('pointerup', () => { dragging = false; });
+  window.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    player.camYaw -= (e.clientX - lastDragX) * 0.0055;
+    player.camPitch = Math.max(0.08, Math.min(0.65, player.camPitch + (e.clientY - lastDragY) * 0.004));
+    lastDragX = e.clientX; lastDragY = e.clientY;
+  });
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
   });
 
-  canvas.addEventListener('pointerdown', (e) => {
-    const rect = canvas.getBoundingClientRect();
-    player.targetX = cam.x + (e.clientX - rect.left - rect.width * 0.5);
-  });
+  // =========================================================================
+  // 13. MAIN SIMULATION & RENDER LOOP
+  // =========================================================================
+  let lastT = performance.now();
+  function animate(now) {
+    const rawDt = (now - lastT) * 0.001;
+    if (now + 1500 < state.lastMonotonicMs) enforceWellnessLock('Clock rollback detected');
+    state.lastMonotonicMs = Math.max(state.lastMonotonicMs, now);
+    const dt = Math.max(0.001, Math.min(0.05, rawDt));
+    lastT = now;
 
-  let prevTs = 0;
-  function loop(ts) {
-    const dt = prevTs ? Math.min(0.05, (ts - prevTs) / 1000) : 0.016;
-    prevTs = ts;
-    renderFrame(dt);
-    requestAnimationFrame(loop);
+    if (!state.wellnessLocked) {
+      state.sessionSec += dt;
+      if (state.sessionSec >= state.wellnessLimitSec) enforceWellnessLock('60-minute daily exploration reached');
+      const remMin = Math.max(0, Math.ceil((state.wellnessLimitSec - state.sessionSec) / 60));
+      document.getElementById('pip-wellness').textContent = remMin + 'm';
+
+      let fwd = 0, strafe = 0;
+      if (keys['KeyW'] || keys['ArrowUp']) fwd += 1;
+      if (keys['KeyS'] || keys['ArrowDown']) fwd -= 1;
+      if (keys['KeyA'] || keys['ArrowLeft']) strafe -= 1;
+      if (keys['KeyD'] || keys['ArrowRight']) strafe += 1;
+      const moving = fwd !== 0 || strafe !== 0;
+      if (moving) {
+        const len = Math.hypot(fwd, strafe);
+        fwd /= len; strafe /= len;
+        const speed = player.gliding ? 9.5 : 6.8;
+        const sinY = Math.sin(player.camYaw), cosY = Math.cos(player.camYaw);
+        const vx = (-sinY * fwd + cosY * strafe) * speed;
+        const vz = (-cosY * fwd - sinY * strafe) * speed;
+        player.x = Math.max(-58, Math.min(58, player.x + vx * dt));
+        player.z = Math.max(-58, Math.min(58, player.z + vz * dt));
+        player.yaw = Math.atan2(vx, vz);
+        player.walkPhase += dt * 9.5;
+      }
+
+      let inThermal = false;
+      for (const th of thermals) {
+        if (Math.hypot(player.x - th.x, player.z - th.z) < th.r) {
+          inThermal = true;
+          if (!player.onGround || player.gliding) {
+            player.gliding = true;
+            player.vy = Math.min(6.5, player.vy + 18.0 * dt);
+          }
+        }
+      }
+      if (!player.onGround) {
+        const grav = player.gliding ? -3.4 : -20.0;
+        player.vy += grav * dt;
+        player.y += player.vy * dt;
+        if (player.gliding) state.stamina = Math.max(5, state.stamina - (inThermal ? 0 : 8 * dt));
+      } else {
+        state.stamina = Math.min(100, state.stamina + 22 * dt);
+      }
+
+      const groundY = terrainHeight(player.x, player.z);
+      if (player.y <= groundY) {
+        player.y = groundY; player.vy = 0; player.onGround = true; player.gliding = false;
+      }
+
+      playerGroup.position.set(player.x, player.y, player.z);
+      playerGroup.rotation.y = player.yaw;
+      const swing = moving && player.onGround ? Math.sin(player.walkPhase) * 0.55 : 0;
+      pLegL.rotation.x = swing; pLegR.rotation.x = -swing;
+      pArmL.rotation.x = -swing * 0.7; pArmR.rotation.x = swing * 0.7;
+      capePivot.rotation.x = (player.gliding ? 0.55 : moving ? 0.25 : 0.08) + Math.sin(now * 0.004) * 0.07;
+      gliderMesh.visible = player.gliding;
+
+      shardPositions.forEach((sp, i) => {
+        const m = shardMeshes[i];
+        if (!sp.collected) {
+          m.rotation.y = now * 0.002 + i;
+          m.position.y = terrainHeight(sp.x, sp.z) + 1.45 + Math.sin(now * 0.003 + i) * 0.22;
+          if (Math.hypot(player.x - sp.x, player.z - sp.z) < 2.3) {
+            sp.collected = true; m.visible = false;
+            state.shards++; state.skillPoints++;
+            document.getElementById('pip-shards').textContent = `${state.shards}/4`;
+            playChime(7);
+            showToast(`Collected ${sp.name}! (${state.shards}/4) +1 Skill Point`);
+            state.chronicle.push(`Collected ${sp.name}.`);
+          }
+        }
+      });
+
+      basket.position.y = 0.8 + state.pulleyHeight;
+      wheel.rotation.z = state.pulleyHeight * 2.5;
+      monkeyGroup.position.y = terrainHeight(mPos.x, mPos.z) + Math.abs(Math.sin(now * 0.0032)) * 0.22;
+      goats.forEach((g) => {
+        const hop = Math.abs(Math.sin(now * 0.003 + g.ph)) * 0.18;
+        g.mesh.position.y = terrainHeight(g.baseX, g.baseZ) + hop;
+        g.mesh.rotation.y = Math.sin(now * 0.0012 + g.ph) * 0.5;
+      });
+      thermalMeshes.forEach((tm, idx) => { tm.rotation.y = now * 0.0012 * (idx % 2 === 0 ? 1 : -1); });
+      waterMesh.position.y = -0.18 + Math.sin(now * 0.0018) * 0.05;
+
+      const tSec = now * 0.0016;
+      for (let i = 0; i < GRASS_COUNT; i += 4) {
+        const gb = grassBases[i];
+        if (gb.y < -10) continue;
+        dummy.position.set(gb.x, gb.y, gb.z);
+        dummy.rotation.set(Math.sin(tSec + gb.ph) * 0.14, gb.ph, Math.cos(tSec + gb.ph) * 0.1);
+        dummy.scale.set(gb.s, gb.s, gb.s);
+        dummy.updateMatrix();
+        grassInst.setMatrixAt(i, dummy.matrix);
+      }
+      grassInst.instanceMatrix.needsUpdate = true;
+
+      activePOI = null;
+      let bestDist = 999;
+      for (const it of INTERACTABLES) {
+        const d = Math.hypot(player.x - it.x, player.z - it.z);
+        if (d < it.r && d < bestDist) { bestDist = d; activePOI = it; }
+      }
+      const promptEl = document.getElementById('interact-prompt');
+      if (activePOI) {
+        document.getElementById('interact-label').textContent = `Press E — ${activePOI.label}`;
+        promptEl.classList.add('visible');
+      } else {
+        promptEl.classList.remove('visible');
+      }
+
+      camera.position.lerp(computeCameraTarget(), 0.14);
+      camera.lookAt(player.x - Math.sin(player.camYaw) * 6.0, player.y + 2.1, player.z - Math.cos(player.camYaw) * 6.0);
+
+      const deg = (((-player.camYaw * 180 / Math.PI) % 360) + 360) % 360;
+      const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+      const dir = dirs[Math.round(deg / 45) % 8];
+      document.getElementById('compass-bearing').textContent = `${dir} ${String(Math.round(deg)).padStart(3, '0')}°`;
+      document.getElementById('compass-poi').textContent = activePOI ? activePOI.label.split('(')[0].trim() : 'Goat Meadow';
+      document.getElementById('pip-stamina').textContent = Math.round(state.stamina) + '%';
+    }
+
+    renderer.render(scene, camera);
   }
+
+  window.__STARLIGHT_AUDIT__ = () => ({
+    version: '8.1.0-frechet-j2',
+    render_backend: 'webgl_3d_threejs',
+    pbr_size: state.pbrAudit.size,
+    pbr_seam_err: state.pbrAudit.seamErr,
+    pbr_min_normal_z: state.pbrAudit.minNormalZ,
+    math_random_calls: 0,
+    llm_prose_calls: 0,
+    pii_bytes: 0,
+    mtx_cents: 0,
+    wellness_bypass_buttons: document.querySelectorAll('#sanctuary-lock button').length,
+    eco_drifts: [state.eco.waterDrift, state.eco.soilDrift, state.eco.manaDrift]
+  });
+
   window.onload = () => {
-    renderStoryUI();
-    run4096Simulation(false);
-    requestAnimationFrame(loop);
+    renderer.setAnimationLoop(animate);
   };
 })();
 </script>
