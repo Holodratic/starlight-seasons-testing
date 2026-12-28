@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Starlight Seasons v8.5.1 — Deeply Integrated Testing Candidate</title>
+<title>Starlight Seasons v8.5.3 — Verity-Audited Interactive Collision &amp; Responsive HUD</title>
 <style>
   :root {
-    --glass: rgba(16, 26, 36, 0.66);
-    --glass-strong: rgba(14, 22, 32, 0.94);
+    --glass: rgba(16, 26, 36, 0.72);
+    --glass-strong: rgba(14, 22, 32, 0.95);
     --border: rgba(255, 240, 198, 0.28);
     --gold: #f5d27a;
     --mint: #7ef0c4;
@@ -37,8 +37,8 @@
   body.reduced-motion * { transition: none !important; animation: none !important; }
 
   #gl-wrap { position: fixed; inset: 0; width: 100vw; height: 100vh; }
-  #gl-canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
-  #gl-canvas:active { cursor: grabbing; }
+  #gl-canvas { display: block; width: 100%; height: 100%; cursor: pointer; touch-action: none; }
+  #gl-canvas.dragging { cursor: grabbing; }
 
   .hud-widget {
     position: fixed;
@@ -61,96 +61,119 @@
     box-shadow: 0 0 0 4px rgba(245, 210, 122, 0.18);
   }
   #hud-edit-banner {
-    position: fixed; top: 72px; left: 50%; transform: translateX(-50%);
+    position: fixed; top: 118px; left: 50%; transform: translateX(-50%);
     display: none; align-items: center; gap: 10px;
     padding: 8px 16px; border-radius: 999px;
-    background: rgba(14, 24, 34, 0.94); border: 1px solid var(--gold);
+    background: rgba(14, 24, 34, 0.95); border: 1px solid var(--gold);
     color: var(--gold); font-size: 15px; font-weight: 700; z-index: 40;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.45); max-width: calc(100vw - 24px);
   }
   body.hud-edit-mode #hud-edit-banner { display: inline-flex; }
 
+  #hud-spirit-badge {
+    top: 12px; left: 12px; transform: scale(var(--hud-scale)); transform-origin: top left;
+    display: flex; align-items: center; gap: 9px;
+    padding: 6px 12px; border-radius: 14px;
+    background: var(--glass); backdrop-filter: blur(10px);
+    border: 1px solid var(--border); z-index: 16; cursor: pointer;
+    min-height: 44px; max-width: 240px;
+  }
+  #spirit-orb-dot {
+    width: 14px; height: 14px; border-radius: 50%;
+    background: var(--mint); box-shadow: 0 0 12px var(--mint); flex-shrink: 0;
+  }
+  .spirit-meta { overflow: hidden; text-align: left; }
+  #spirit-badge-text { font-size: 14px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  #spirit-badge-sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+
   #hud-compass {
-    top: 14px; left: 50%; transform: translateX(-50%) scale(var(--hud-scale));
-    display: flex; align-items: center; gap: 12px;
-    padding: 8px 18px; border-radius: 999px;
+    top: 12px; left: 50%; transform: translateX(-50%) scale(var(--hud-scale));
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 16px; border-radius: 999px;
     background: var(--glass); backdrop-filter: blur(10px);
     border: 1px solid var(--border);
     box-shadow: 0 8px 24px rgba(0,0,0,0.22);
-    pointer-events: none; z-index: 10;
+    pointer-events: none; z-index: 12; min-height: 44px;
   }
-  #compass-bearing { font-weight: 700; letter-spacing: 0.12em; color: var(--gold); font-size: var(--base-font-px); min-width: 62px; text-align: center; }
-  #compass-poi { font-size: var(--base-font-px); color: var(--text); white-space: nowrap; }
+  #compass-bearing { font-weight: 700; letter-spacing: 0.08em; color: var(--gold); font-size: 15px; min-width: 58px; text-align: center; }
+  #compass-poi { font-size: 15px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
   #season-pill {
-    font-size: 15px; font-weight: 600; color: var(--mint);
-    padding: 2px 10px; border-radius: 999px;
+    font-size: 14px; font-weight: 700; color: var(--mint);
+    padding: 2px 10px; border-radius: 999px; flex-shrink: 0;
     border: 1px solid rgba(126,240,196,0.38); background: rgba(126,240,196,0.12);
   }
 
-  #hud-spirit-badge {
-    top: 14px; left: 14px; transform: scale(var(--hud-scale)); transform-origin: top left;
-    display: flex; align-items: center; gap: 10px;
-    padding: 8px 14px; border-radius: 14px;
-    background: var(--glass); backdrop-filter: blur(10px);
-    border: 1px solid var(--border); z-index: 14; cursor: pointer;
-    min-height: 44px;
-  }
-  #spirit-orb-dot {
-    width: 16px; height: 16px; border-radius: 50%;
-    background: var(--mint); box-shadow: 0 0 12px var(--mint); flex-shrink: 0;
-  }
-  #spirit-badge-text { font-size: 15px; font-weight: 700; color: var(--text); white-space: nowrap; }
-  #spirit-badge-sub { font-size: 13px; color: var(--muted); display: block; }
-
-  #hud-pips {
-    bottom: 16px; left: 16px; transform: scale(var(--hud-scale)); transform-origin: bottom left;
-    display: flex; align-items: center; gap: 12px;
-    padding: 8px 14px; border-radius: 14px;
-    background: var(--glass); backdrop-filter: blur(10px);
-    border: 1px solid var(--border); z-index: 10; pointer-events: none;
-  }
-  .pip-chip { display: flex; align-items: center; gap: 6px; font-size: var(--base-font-px); font-weight: 600; }
-  .pip-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
-
   #hud-actions {
-    top: 14px; right: 14px; transform: scale(var(--hud-scale)); transform-origin: top right;
-    display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; z-index: 15;
+    top: 12px; right: 12px; transform: scale(var(--hud-scale)); transform-origin: top right;
+    display: flex; align-items: center; justify-content: flex-end; gap: 6px; z-index: 18;
   }
+  #hud-actions-tray { display: flex; align-items: center; gap: 6px; }
+  #btn-mobile-menu { display: none; }
+
+  @media (max-width: 1040px) {
+    #hud-spirit-badge { max-width: calc(50vw - 18px); padding: 6px 10px; }
+    #hud-compass {
+      top: 64px; left: 50%; transform: translateX(-50%) scale(var(--hud-scale));
+      padding: 6px 12px; gap: 8px; min-height: 36px; max-width: calc(100vw - 24px);
+    }
+    #compass-poi { max-width: 140px; font-size: 14px; }
+    #compass-bearing { font-size: 14px; min-width: 52px; }
+    #btn-mobile-menu { display: inline-flex; }
+    #hud-actions-tray {
+      display: none; position: absolute; top: 52px; right: 0;
+      flex-direction: column; align-items: stretch; gap: 6px;
+      padding: 8px; border-radius: 14px;
+      background: var(--glass-strong); border: 1px solid var(--border);
+      box-shadow: 0 14px 34px rgba(0,0,0,0.48); min-width: 140px; z-index: 22;
+    }
+    #hud-actions-tray.open { display: flex; }
+  }
+
   .hud-btn {
-    min-width: 44px; min-height: 44px; padding: 0 12px;
+    min-width: 44px; min-height: 44px; padding: 0 11px;
     border-radius: 12px; border: 1px solid var(--border);
     background: var(--glass); backdrop-filter: blur(10px);
     color: var(--text); font-size: 15px; font-weight: 600;
     cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    transition: transform 0.14s ease, background 0.14s ease;
+    transition: transform 0.14s ease, background 0.14s ease; white-space: nowrap;
   }
-  .hud-btn:hover { background: rgba(34, 52, 70, 0.84); transform: translateY(-1px); }
-  .hud-btn.active { border-color: var(--gold); color: var(--gold); background: rgba(245, 210, 122, 0.16); }
+  .hud-btn:hover { background: rgba(34, 52, 70, 0.86); transform: translateY(-1px); }
+  .hud-btn.active { border-color: var(--gold); color: var(--gold); background: rgba(245, 210, 122, 0.18); }
   button:focus-visible, input:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
 
-  #interact-prompt {
-    position: fixed; bottom: 88px; left: 50%; transform: translateX(-50%);
-    padding: 10px 20px; border-radius: 999px;
-    background: rgba(14, 24, 34, 0.90); backdrop-filter: blur(8px);
-    border: 1px solid var(--gold); color: var(--gold);
-    font-size: var(--base-font-px); font-weight: 600; z-index: 12;
-    display: none; cursor: pointer; min-height: 44px;
-    box-shadow: 0 8px 26px rgba(0,0,0,0.34);
+  #hud-pips {
+    bottom: 14px; left: 14px; transform: scale(var(--hud-scale)); transform-origin: bottom left;
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 12px; border-radius: 14px;
+    background: var(--glass); backdrop-filter: blur(10px);
+    border: 1px solid var(--border); z-index: 10; pointer-events: none;
   }
-  #interact-prompt.visible { display: inline-flex; align-items: center; gap: 10px; }
+  .pip-chip { display: flex; align-items: center; gap: 5px; font-size: 15px; font-weight: 700; }
+  .pip-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+  #interact-prompt {
+    position: fixed; bottom: 82px; left: 50%; transform: translateX(-50%);
+    padding: 10px 18px; border-radius: 999px;
+    background: rgba(14, 24, 34, 0.92); backdrop-filter: blur(8px);
+    border: 1px solid var(--gold); color: var(--gold);
+    font-size: 15px; font-weight: 700; z-index: 14;
+    display: none; cursor: pointer; min-height: 44px; max-width: calc(100vw - 24px);
+    box-shadow: 0 8px 26px rgba(0,0,0,0.34); text-align: center;
+  }
+  #interact-prompt.visible { display: inline-flex; align-items: center; gap: 8px; }
 
   #toast {
-    position: fixed; top: 76px; left: 50%; transform: translateX(-50%);
-    padding: 10px 18px; border-radius: 12px;
-    background: rgba(14, 24, 34, 0.94); border: 1px solid var(--mint);
-    color: var(--text); font-size: var(--base-font-px); z-index: 35;
-    opacity: 0; pointer-events: none; transition: opacity 0.24s ease;
-    max-width: 90vw; text-align: center;
+    position: fixed; top: 112px; left: 50%; transform: translateX(-50%);
+    padding: 10px 16px; border-radius: 12px;
+    background: rgba(14, 24, 34, 0.95); border: 1px solid var(--mint);
+    color: var(--text); font-size: 15px; z-index: 35;
+    opacity: 0; pointer-events: none; transition: opacity 0.22s ease;
+    max-width: min(520px, calc(100vw - 24px)); text-align: center;
   }
   #toast.show { opacity: 1; }
 
   #dpad-wrap {
-    bottom: 72px; left: 16px; transform: scale(var(--hud-scale)); transform-origin: bottom left;
+    bottom: 68px; left: 14px; transform: scale(var(--hud-scale)); transform-origin: bottom left;
     display: grid; grid-template-columns: repeat(3, 46px); gap: 6px; z-index: 12;
   }
   .d-btn {
@@ -162,7 +185,7 @@
   .d-btn:active, .d-btn.pressed { background: rgba(126,240,196,0.28); border-color: var(--mint); }
 
   #touch-pad {
-    bottom: 16px; right: 16px; transform: scale(var(--hud-scale)); transform-origin: bottom right;
+    bottom: 14px; right: 14px; transform: scale(var(--hud-scale)); transform-origin: bottom right;
     display: flex; gap: 10px; z-index: 12;
   }
   .t-btn {
@@ -173,8 +196,8 @@
   .t-btn:active { background: rgba(245,210,122,0.25); border-color: var(--gold); }
 
   #drawer {
-    position: fixed; top: 68px; right: 14px; bottom: 16px;
-    width: min(470px, calc(100vw - 28px));
+    position: fixed; top: 68px; right: 12px; bottom: 14px;
+    width: min(460px, calc(100vw - 24px));
     background: var(--glass-strong); backdrop-filter: blur(18px);
     border: 1px solid var(--border); border-radius: 18px;
     display: none; flex-direction: column; overflow: hidden;
@@ -184,8 +207,7 @@
   .drawer-tabs { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--border); padding: 8px; gap: 6px; flex-shrink: 0; }
   .dtab {
     flex: 1 1 58px; min-height: 44px; border-radius: 10px; border: 1px solid transparent;
-    background: transparent; color: var(--muted); font-size: 14px; font-weight: 700; cursor: pointer;
-    padding: 0 6px;
+    background: transparent; color: var(--muted); font-size: 14px; font-weight: 700; cursor: pointer; padding: 0 6px;
   }
   .dtab.active { background: rgba(245,210,122,0.14); border-color: var(--gold); color: var(--gold); }
   .drawer-body { padding: 14px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 12px; }
@@ -213,8 +235,7 @@
 
   .toggle-row {
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.08);
-    font-size: 15px;
+    padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 15px;
   }
   .toggle-row:last-child { border-bottom: none; }
   .toggle-btn {
@@ -234,33 +255,31 @@
     font-size: 13px; font-weight: 700; padding: 4px 8px; border-radius: 8px;
     background: rgba(126,240,196,0.14); border: 1px solid rgba(126,240,196,0.36); color: var(--mint);
   }
-  .b-pill.hold {
-    background: rgba(255,184,108,0.16); border-color: rgba(255,184,108,0.5); color: var(--warn);
-  }
+  .b-pill.hold { background: rgba(255,184,108,0.16); border-color: rgba(255,184,108,0.5); color: var(--warn); }
 
   #spirit-modal {
     position: fixed; inset: 0; z-index: 60;
     background: radial-gradient(circle at 50% 30%, rgba(20, 36, 56, 0.88), rgba(10, 16, 28, 0.94));
     backdrop-filter: blur(12px);
-    display: flex; align-items: center; justify-content: center; padding: 18px;
+    display: flex; align-items: center; justify-content: center; padding: 16px;
   }
   #spirit-modal.hidden { display: none; }
   .modal-card {
     width: min(560px, 100%); max-height: 92vh; overflow-y: auto;
     background: var(--glass-strong); border: 1px solid var(--border);
-    border-radius: 22px; padding: 22px; display: flex; flex-direction: column; gap: 14px;
+    border-radius: 22px; padding: 20px; display: flex; flex-direction: column; gap: 14px;
     box-shadow: 0 24px 64px rgba(0,0,0,0.55);
   }
   .modal-step-dots { display: flex; gap: 8px; }
   .step-dot { height: 6px; flex: 1; border-radius: 999px; background: rgba(255,255,255,0.16); }
   .step-dot.done { background: var(--mint); }
   .step-dot.curr { background: var(--gold); }
-  .modal-card h2 { font-size: 22px; color: var(--gold); }
-  .modal-card .sub { font-size: 16px; color: var(--muted); line-height: 1.45; }
+  .modal-card h2 { font-size: 21px; color: var(--gold); }
+  .modal-card .sub { font-size: 15px; color: var(--muted); line-height: 1.45; }
   .q-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   @media (max-width: 520px) { .q-grid { grid-template-columns: 1fr; } }
   .q-opt {
-    min-height: 56px; padding: 12px 14px; border-radius: 14px;
+    min-height: 54px; padding: 11px 14px; border-radius: 14px;
     border: 1px solid var(--border); background: rgba(255,255,255,0.06);
     color: var(--text); font-size: 16px; font-weight: 700; cursor: pointer;
     text-align: left; display: flex; flex-direction: column; gap: 3px;
@@ -269,16 +288,13 @@
   .q-opt:hover { border-color: var(--gold); background: rgba(245,210,122,0.15); }
   .q-opt.selected { border-color: var(--mint); background: rgba(126,240,196,0.18); color: var(--mint); }
 
-  .spirit-reveal {
-    padding: 14px; border-radius: 14px;
-    background: rgba(126,240,196,0.10); border: 1px solid rgba(126,240,196,0.38);
-  }
-  .spirit-reveal h3 { font-size: 19px; color: var(--mint); margin-bottom: 4px; }
+  .spirit-reveal { padding: 14px; border-radius: 14px; background: rgba(126,240,196,0.10); border: 1px solid rgba(126,240,196,0.38); }
+  .spirit-reveal h3 { font-size: 18px; color: var(--mint); margin-bottom: 4px; }
   .modal-footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 4px; }
   .cta-btn {
-    min-height: 46px; padding: 0 20px; border-radius: 12px; border: none;
+    min-height: 46px; padding: 0 18px; border-radius: 12px; border: none;
     background: linear-gradient(135deg, var(--gold), var(--mint));
-    color: #0d1722; font-size: 16px; font-weight: 800; cursor: pointer;
+    color: #0d1722; font-size: 15px; font-weight: 800; cursor: pointer;
   }
 
   #sanctuary-lock {
@@ -295,12 +311,11 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
 <body>
-<div id="gl-wrap"><canvas id="gl-canvas" aria-label="Starlight Seasons 3D World"></canvas></div>
+<div id="gl-wrap"><canvas id="gl-canvas" aria-label="Starlight Seasons 3D Interactive World"></canvas></div>
 
-<!-- Modifiable HUD Widgets -->
-<button id="hud-spirit-badge" class="hud-widget" data-hud-id="spirit" type="button" title="Spirit Companion (Click to customize)">
+<button id="hud-spirit-badge" class="hud-widget" data-hud-id="spirit" type="button" title="Spirit Companion (Tap to customize)">
   <span id="spirit-orb-dot"></span>
-  <span>
+  <span class="spirit-meta">
     <span id="spirit-badge-text">Starlight Fox</span>
     <span id="spirit-badge-sub">Spirit #01 · Mint Aurora</span>
   </span>
@@ -312,19 +327,22 @@
   <span id="season-pill">Spring</span>
 </div>
 
+<div id="hud-actions" class="hud-widget" data-hud-id="actions">
+  <button id="btn-mobile-menu" class="hud-btn" type="button" aria-expanded="false" title="Tools Menu">Menu</button>
+  <div id="hud-actions-tray">
+    <button id="btn-home" class="hud-btn" type="button" title="Instant Teleport to Home Sanctuary (T)">Home</button>
+    <button id="btn-season" class="hud-btn" type="button" title="Cycle Season">Season</button>
+    <button id="btn-hud-edit" class="hud-btn" type="button" title="Drag &amp; Customize HUD (H)">HUD</button>
+    <button id="btn-audio" class="hud-btn" type="button" title="Toggle Chimes">Audio</button>
+    <button id="btn-vr" class="hud-btn" type="button" title="WebXR VR">VR</button>
+  </div>
+  <button id="btn-drawer" class="hud-btn" type="button" title="Open Journal, Spirit, Craft, HUD, Skills &amp; Audit">Journal</button>
+</div>
+
 <div id="hud-pips" class="hud-widget" data-hud-id="pips">
   <span class="pip-chip"><span class="pip-dot" style="background:#7ef0c4"></span><span id="pip-stamina">100%</span></span>
   <span class="pip-chip"><span class="pip-dot" style="background:#f5d27a"></span><span id="pip-shards">0/4</span></span>
   <span class="pip-chip" title="Non-bypassable 1h/20h wellness guard"><span class="pip-dot" style="background:#8fd8ff"></span><span id="pip-wellness">60m</span></span>
-</div>
-
-<div id="hud-actions" class="hud-widget" data-hud-id="actions">
-  <button id="btn-home" class="hud-btn" type="button" title="Instant Teleport to Home Sanctuary (T)">Home</button>
-  <button id="btn-season" class="hud-btn" type="button" title="Cycle Season">Season</button>
-  <button id="btn-hud-edit" class="hud-btn" type="button" title="Drag &amp; Customize HUD (H)">HUD</button>
-  <button id="btn-audio" class="hud-btn" type="button" title="Toggle Chimes">Audio</button>
-  <button id="btn-vr" class="hud-btn" type="button" title="WebXR VR">VR</button>
-  <button id="btn-drawer" class="hud-btn" type="button" title="Open Journal, Spirit, Craft, HUD, Skills &amp; Audit">Journal</button>
 </div>
 
 <div id="hud-edit-banner">
@@ -332,7 +350,7 @@
   <button id="btn-hud-done" class="hud-btn active" type="button">Done</button>
 </div>
 
-<button id="interact-prompt" type="button"><span id="interact-label">Press E — Interact</span></button>
+<button id="interact-prompt" type="button"><span id="interact-label">Tap / Press E — Interact</span></button>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <div id="dpad-wrap" class="hud-widget" data-hud-id="dpad" aria-label="Movement Controls">
@@ -349,7 +367,6 @@
   <button id="btn-act" class="t-btn" type="button" title="Interact">E</button>
 </div>
 
-<!-- Collapsible Drawer -->
 <aside id="drawer" aria-label="Journal, Spirit, Craft, HUD, Skills and Anti-Deception Audit">
   <div class="drawer-tabs">
     <button class="dtab active" data-tab="story" type="button">Story</button>
@@ -362,7 +379,6 @@
   <div id="drawer-content" class="drawer-body"></div>
 </aside>
 
-<!-- 3-Question Deterministic Spirit Animal Designer -->
 <div id="spirit-modal" role="dialog" aria-modal="true" aria-label="Design Your Spirit Animal">
   <div class="modal-card">
     <div class="modal-step-dots">
@@ -404,7 +420,7 @@
     loaded: false, mode: 'BOOTING', exports: null,
     parityPassed: 0, parityTotal: 10, lastRollup: 0,
     liveCalls: { wellness: 0, morton: 0, legal: 0, eco: 0 },
-    v84RefSeal: '0x1e7d7f89cc8e8a7a'
+    v851RefSeal: '0x6bb87cf278c93b13'
   };
 
   // =========================================================================
@@ -525,14 +541,13 @@
     }
   ];
 
-  // Every archetype carries live physics/gameplay modifiers (0 decorative traits!)
   const SPIRIT_ARCHETYPES = [
-    { id: 'fox',    name: 'Starlight Fox',  body: 0xe39454, accent: 0xfff3de, trait: 'Swift Stamina (+15% regen)',    style: 'ears_tail', mods: { staminaRegen: 1.15, jumpMul: 1.0, glideSinkMul: 1.0, thermalMul: 1.0, waterMul: 0.72, pulleyMul: 1.0, sporeBonus: 0, senseMul: 1.0 } },
-    { id: 'hare',   name: 'Meadow Hare',    body: 0xd9c7b2, accent: 0xfff8ef, trait: 'Spring Leap (+10% jump arc)',   style: 'long_ears', mods: { staminaRegen: 1.0, jumpMul: 1.10, glideSinkMul: 1.0, thermalMul: 1.0, waterMul: 0.72, pulleyMul: 1.0, sporeBonus: 0, senseMul: 1.0 } },
-    { id: 'owl',    name: 'Cloud Owl',      body: 0xb8c6d9, accent: 0xf4f7fc, trait: 'Thermal Sight (-15% glide sink)', style: 'wings',   mods: { staminaRegen: 1.0, jumpMul: 1.0, glideSinkMul: 0.85, thermalMul: 1.0, waterMul: 0.72, pulleyMul: 1.0, sporeBonus: 0, senseMul: 1.0 } },
-    { id: 'hawk',   name: 'Breeze Hawk',    body: 0x9b7e63, accent: 0xf2dfc4, trait: 'Updraft Boost (+20% thermal)',  style: 'wings',     mods: { staminaRegen: 1.0, jumpMul: 1.0, glideSinkMul: 1.0, thermalMul: 1.20, waterMul: 0.72, pulleyMul: 1.0, sporeBonus: 0, senseMul: 1.0 } },
+    { id: 'fox',    name: 'Starlight Fox',  body: 0xe39454, accent: 0xfff3de, trait: 'Swift Stamina (+15% regen)',     style: 'ears_tail', mods: { staminaRegen: 1.15, jumpMul: 1.0, glideSinkMul: 1.0, thermalMul: 1.0, waterMul: 0.72, pulleyMul: 1.0, sporeBonus: 0, senseMul: 1.0 } },
+    { id: 'hare',   name: 'Meadow Hare',    body: 0xd9c7b2, accent: 0xfff8ef, trait: 'Spring Leap (+10% jump arc)',    style: 'long_ears', mods: { staminaRegen: 1.0, jumpMul: 1.10, glideSinkMul: 1.0, thermalMul: 1.0, waterMul: 0.72, pulleyMul: 1.0, sporeBonus: 0, senseMul: 1.0 } },
+    { id: 'owl',    name: 'Cloud Owl',      body: 0xb8c6d9, accent: 0xf4f7fc, trait: 'Thermal Sight (-15% glide sink)', style: 'wings',    mods: { staminaRegen: 1.0, jumpMul: 1.0, glideSinkMul: 0.85, thermalMul: 1.0, waterMul: 0.72, pulleyMul: 1.0, sporeBonus: 0, senseMul: 1.0 } },
+    { id: 'hawk',   name: 'Breeze Hawk',    body: 0x9b7e63, accent: 0xf2dfc4, trait: 'Updraft Boost (+20% thermal)',   style: 'wings',     mods: { staminaRegen: 1.0, jumpMul: 1.0, glideSinkMul: 1.0, thermalMul: 1.20, waterMul: 0.72, pulleyMul: 1.0, sporeBonus: 0, senseMul: 1.0 } },
     { id: 'otter',  name: 'River Otter',    body: 0x7a6558, accent: 0xd9c8b8, trait: 'Stream Flow (1.05x water speed)', style: 'ears_tail', mods: { staminaRegen: 1.0, jumpMul: 1.0, glideSinkMul: 1.0, thermalMul: 1.0, waterMul: 1.05, pulleyMul: 1.0, sporeBonus: 0, senseMul: 1.0 } },
-    { id: 'turtle', name: 'Crystal Turtle', body: 0x5c9c82, accent: 0x98e8c8, trait: 'Steady Pulley (1.5x hoist lift)', style: 'shell',   mods: { staminaRegen: 1.0, jumpMul: 1.0, glideSinkMul: 1.0, thermalMul: 1.0, waterMul: 0.72, pulleyMul: 1.50, sporeBonus: 0, senseMul: 1.0 } },
+    { id: 'turtle', name: 'Crystal Turtle', body: 0x5c9c82, accent: 0x98e8c8, trait: 'Steady Pulley (1.5x hoist lift)', style: 'shell',    mods: { staminaRegen: 1.0, jumpMul: 1.0, glideSinkMul: 1.0, thermalMul: 1.0, waterMul: 0.72, pulleyMul: 1.50, sporeBonus: 0, senseMul: 1.0 } },
     { id: 'stag',   name: 'Grove Stag',     body: 0x9c7c5c, accent: 0xf5e2c4, trait: 'Mycelium Bloom (+1 spore & flora)', style: 'antlers', mods: { staminaRegen: 1.0, jumpMul: 1.0, glideSinkMul: 1.0, thermalMul: 1.0, waterMul: 0.72, pulleyMul: 1.0, sporeBonus: 1, senseMul: 1.0 } },
     { id: 'wolf',   name: 'Lantern Wolf',   body: 0x8c97a8, accent: 0xe6edf7, trait: 'Harmonic Guide (+35% sense range)', style: 'ears_tail', mods: { staminaRegen: 1.0, jumpMul: 1.0, glideSinkMul: 1.0, thermalMul: 1.0, waterMul: 0.72, pulleyMul: 1.0, sporeBonus: 0, senseMul: 1.35 } }
   ];
@@ -560,7 +575,7 @@
   // =========================================================================
   // 4. DETERMINISTIC PRNG & FRECHET J² SUPERPOSED PBR (0 Math.random)
   // =========================================================================
-  let rngState = 0x57A11805 >>> 0;
+  let rngState = 0x57A11853 >>> 0;
   function detRandU32() {
     let x = rngState >>> 0;
     x ^= (x << 13) >>> 0; x ^= (x >>> 17) >>> 0; x ^= (x << 5) >>> 0;
@@ -599,6 +614,24 @@
     if (dRiver < 9.0) { const t = 1.0 - dRiver / 9.0; h -= t * t * 3.8; }
     const r = Math.hypot(x, z);
     if (r > 38) h += (r - 38) * 0.15;
+    return h;
+  }
+
+  // Elevation-aware Walkable Surface Height: prevents river-to-bridge teleporting!
+  function bridgeDeckHeight(z) {
+    const localZ = z - (-6.0);
+    if (Math.abs(localZ) > 11.4) return -999;
+    const t = Math.max(-1, Math.min(1, localZ / 10.5));
+    return Math.cos(t * Math.PI * 0.5) * 2.5 + 0.64;
+  }
+
+  function getSurfaceHeight(x, z, currentY) {
+    let h = terrainHeight(x, z);
+    if (Math.abs(x) < 1.85 && z >= -17.4 && z <= 5.4) {
+      const bh = bridgeDeckHeight(z);
+      // Only snap onto bridge deck if already near/above deck (no teleporting up from riverbed!)
+      if (bh > h && (currentY === undefined || currentY >= bh - 1.15)) h = bh;
+    }
     return h;
   }
 
@@ -658,13 +691,13 @@
   }
 
   // =========================================================================
-  // 5. STATE, MODIFIABLE HUD, SEASONS, SKILL TREE, CRAFTING & STORY DAG
+  // 5. STATE, KG v1.4 SEASONAL Q8 PALETTES, WORLD SCARS & STORY DAG
   // =========================================================================
   const SEASONS = [
-    { name: 'Spring', skyTop: 0x4ca8e8, skyBot: 0xf7e7b8, fog: 0xd9ecd8, sun: 0xfff1c9, grassTint: 0xffffff },
-    { name: 'Summer', skyTop: 0x2f8ee0, skyBot: 0xffe4a8, fog: 0xe6f0d2, sun: 0xffefb0, grassTint: 0xf2f8c6 },
-    { name: 'Autumn', skyTop: 0x5c7eb8, skyBot: 0xf5b982, fog: 0xebd4ba, sun: 0xffcfa0, grassTint: 0xf2c58a },
-    { name: 'Winter', skyTop: 0x4a6c9e, skyBot: 0xdcebf7, fog: 0xdbe9f2, sun: 0xeaf4ff, grassTint: 0xd8eef8 }
+    { name: 'Spring', skyTop: 0x6ca8e0, skyBot: 0xf4e4ce, fog: 0xdfece4, sun: 0xfff2d6, grassTint: 0xffffff, foliage: 0x74b25c, accent: 0xf2a6b8 },
+    { name: 'Summer', skyTop: 0x3e86d4, skyBot: 0xf8ecc2, fog: 0xe6f0d6, sun: 0xfff5cc, grassTint: 0xf2f8c6, foliage: 0x4a9442, accent: 0xf6c448 },
+    { name: 'Autumn', skyTop: 0x5876b2, skyBot: 0xf4ba80, fog: 0xebd4ba, sun: 0xffcfa0, grassTint: 0xf2c58a, foliage: 0xc67036, accent: 0xd84a3e },
+    { name: 'Winter', skyTop: 0x7e94bc, skyBot: 0xe4eaf4, fog: 0xdbe6f2, sun: 0xeaf4ff, grassTint: 0xd8eef8, foliage: 0xb6c4ce, accent: 0x74b6e2 }
   ];
   const SKILL_PATHS = [
     { id: 'naturalist', name: 'Naturalist', level: 1, max: 5, desc: '+25%/lv living plant growth speed & mycelium yield.' },
@@ -678,7 +711,7 @@
     { id: 'mycel_tonic',   name: 'Mycelium Balance Tonic', cost: { clover: 1, fern: 1 }, desc: 'Instantly blooms all 9 meadow plants & +2 healthy mycelium.' }
   ];
   const PIGMENTS = [
-    { name: 'Cerulean Meadow', tunic: 0x3b86b8, cape: 0xe6a54c },
+    { name: 'Cerulean Meadow', tunic: 0x3b86b8, cape: 0xd9943b },
     { name: 'Emerald Glade',   tunic: 0x2f8f6b, cape: 0xf5d27a },
     { name: 'Amber Solstice',  tunic: 0xb86b35, cape: 0x7ef0c4 },
     { name: 'Rose Twilight',   tunic: 0x9c4f7c, cape: 0x8fd8ff }
@@ -691,7 +724,7 @@
   const STORY_NODES = [
     {
       id: 'N0', title: 'Lanterns of Starlight Meadow',
-      text: 'Your Spirit Companion greets you at the sunlit bridge. Luna needs four Starlight Horn Shards before Solstice dusk.',
+      text: 'Your Spirit Companion greets you beside the Stone Bridge. Tap any tree, plant, water, totem, or landmark directly—or press E nearby—to wake the meadow.',
       choices: [
         { label: 'Test the Meadow Pulley Hoist (2:1 STEM)', next: 'N1', reward: 'Pulley primed (2x mechanical advantage)' },
         { label: 'Ride Golden Thermals to Starlight Rings', next: 'N2', reward: 'Thermal buoyancy tuned to [224/255]' },
@@ -700,7 +733,7 @@
     },
     {
       id: 'N1', title: 'The Meadow Pulley Hoist',
-      text: 'With a 2:1 compound pulley, half the effort lifts the clover basket to the upper meadow terrace.',
+      text: 'With a 2:1 compound pulley, half the effort lifts the clover basket and permanently lights the Stone Bridge lanterns.',
       choices: [
         { label: 'Visit the Music & Painting Studios', next: 'N2', reward: 'Pentatonic resonance logged' },
         { label: 'Return to Luna at the Starlight Tree', next: 'N0', reward: 'Chronicle holonomy synced' }
@@ -730,33 +763,39 @@
     visible: { compass: true, spirit: true, dpad: true, touchpad: true },
     positions: {}
   };
+  const DEFAULT_SCARS = { bridgeLanternsLit: false, myceliumBloomed: false, totemAttuned: false, treesShaken: 0 };
 
-  function loadSavedHud() {
+  function loadJson(key, fallback) {
     try {
-      const raw = localStorage.getItem('starlight_v85_hud');
-      if (!raw) return JSON.parse(JSON.stringify(DEFAULT_HUD));
-      const p = JSON.parse(raw);
-      return { ...DEFAULT_HUD, ...p, visible: { ...DEFAULT_HUD.visible, ...(p.visible || {}) }, positions: { ...(p.positions || {}) } };
-    } catch (_) { return JSON.parse(JSON.stringify(DEFAULT_HUD)); }
+      const raw = localStorage.getItem(key);
+      if (!raw) return JSON.parse(JSON.stringify(fallback));
+      return { ...JSON.parse(JSON.stringify(fallback)), ...JSON.parse(raw) };
+    } catch (_) { return JSON.parse(JSON.stringify(fallback)); }
   }
-  function saveHud(cfg) { try { localStorage.setItem('starlight_v85_hud', JSON.stringify(cfg)); } catch (_) {} }
+  function saveJson(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (_) {} }
+
+  const savedHud = loadJson('starlight_v85_hud', DEFAULT_HUD);
+  savedHud.visible = { ...DEFAULT_HUD.visible, ...(savedHud.visible || {}) };
+  savedHud.positions = { ...(savedHud.positions || {}) };
 
   const state = {
-    seasonIdx: 0, activeTab: 'story', drawerOpen: false, storyId: 'N0',
+    seasonIdx: 0, activeTab: 'story', drawerOpen: false, mobileMenuOpen: false, storyId: 'N0',
     shards: 0, pulleyHeight: 0, pulleyClicks: 0, stamina: 100,
     sessionSec: 0, wellnessLimitSec: 3600, wellnessLocked: false,
     lastMonotonicMs: performance.now(), lastInputMs: 0, lastFrameMs: 16.0,
     lastWasmWellnessSec: -1, lastWasmSector: -1,
     audioOn: false, audioCtx: null, skillPoints: 4,
     pigmentIdx: 0, cinemaIdx: 0, ringsCleared: 0,
+    collisionHits: 0, lastBumpMs: 0, raycastInteractions: 0,
     inventory: { clover: 1, fern: 1, dew: 1 },
     crafted: { lantern_focus: false, glide_charm: false, mycel_tonic: false },
-    chronicle: ['Arrived at Starlight Meadow (Spring).', 'Davis Farmland integration placed on Fail-Closed Legal Hold.'],
-    eco: { waterDrift: 0, soilDrift: 0, manaDrift: 0, healthyMycelium: 4 },
+    worldScars: loadJson('starlight_v852_scars', DEFAULT_SCARS),
+    chronicle: ['Arrived at Starlight Meadow (Spring).', 'Verity-audited collision physics & occluded 3D raycasting active.', 'Davis Farmland integration placed on Fail-Closed Legal Hold.'],
+    eco: { healthyMycelium: 4, harvestedUnits: 0, craftedUnits: 0 },
     pbrAudit: { seamErr: 0, minNormalZ: 255, size: 512 },
     mortonCode: 0, weylShard: 0,
     spiritStep: 0, spiritAnswers: [0, 0, 1], spirit: inferSpiritAnimal(0, 0, 1),
-    hud: loadSavedHud(), hudEditMode: false, lastTestReport: null
+    hud: savedHud, hudEditMode: false, lastTestReport: null
   };
 
   function getSkillLevel(id) {
@@ -764,7 +803,6 @@
     return sk ? sk.level : 1;
   }
 
-  // Pure physics parameter resolver (wired directly into animate() AND audited by anti-deception test!)
   function computeLivePhysics(sp, skills, crafted) {
     const nat = skills.naturalist || 1;
     const art = skills.artificer || 1;
@@ -773,7 +811,7 @@
     const m = sp.mods;
     return {
       staminaRegen: 22.0 * m.staminaRegen,
-      jumpVelocity: 8.4 * m.jumpMul,
+      jumpVelocity: 8.6 * m.jumpMul,
       glideSink: -3.4 * m.glideSinkMul * (crafted.glide_charm ? 0.85 : 1.0),
       glideSpeed: 9.5 * (1 + (way - 1) * 0.08) * (crafted.glide_charm ? 1.18 : 1.0),
       thermalAccel: 18.0 * m.thermalMul * (1 + (way - 1) * 0.06),
@@ -789,24 +827,25 @@
   }
 
   const PENTA_HZ = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25];
-  function playChime(idx, delaySec) {
+  function playChime(idx, delaySec, toneType) {
     if (!state.audioOn) return;
     try {
       if (!state.audioCtx) state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
       const now = state.audioCtx.currentTime + (delaySec || 0);
       const osc = state.audioCtx.createOscillator(), gain = state.audioCtx.createGain();
-      osc.type = 'sine'; osc.frequency.setValueAtTime(PENTA_HZ[Math.abs(idx) % PENTA_HZ.length], now);
+      osc.type = toneType || 'sine';
+      osc.frequency.setValueAtTime(PENTA_HZ[Math.abs(idx) % PENTA_HZ.length], now);
       gain.gain.setValueAtTime(0.001, now);
       gain.gain.exponentialRampToValueAtTime(0.10, now + 0.03);
-      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.52);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.45);
       osc.connect(gain); gain.connect(state.audioCtx.destination);
-      osc.start(now); osc.stop(now + 0.55);
+      osc.start(now); osc.stop(now + 0.48);
     } catch (_) {}
   }
 
   // =========================================================================
-  // 6. THREE.JS WEBGL2 + WEBXR SCENE (Deeply Wired Interactive Assets)
+  // 6. THREE.JS WEBGL2 + WEBXR SCENE, SOLID COLLIDERS & OCCLUDED RAYCASTING
   // =========================================================================
   const canvas = document.getElementById('gl-canvas');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -855,6 +894,55 @@
   };
   pbrGrass.map.repeat.set(10, 10); pbrGrass.normalMap.repeat.set(10, 10); pbrGrass.roughnessMap.repeat.set(10, 10);
 
+  const COLLIDERS = [];
+  const raycastTargets = [];
+  function addCollider(x, z, r, kind, ref) { COLLIDERS.push({ x, z, r, kind, ref: ref || null }); }
+  function tagRaycastable(obj, meta) {
+    obj.traverse((child) => {
+      if (child.isMesh) {
+        child.userData.interactMeta = meta;
+        if (!raycastTargets.includes(child)) raycastTargets.push(child);
+      }
+    });
+  }
+  function untagRaycastable(obj) {
+    obj.traverse((child) => {
+      const idx = raycastTargets.indexOf(child);
+      if (idx !== -1) raycastTargets.splice(idx, 1);
+    });
+  }
+
+  const particles = [];
+  const pGeo = new THREE.OctahedronGeometry(0.11, 0);
+  function spawnBurst(x, y, z, colorHex, count) {
+    if (state.hud.reducedMotion) return;
+    const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.95 });
+    for (let i = 0; i < (count || 10); i++) {
+      const m = new THREE.Mesh(pGeo, mat.clone());
+      const a = detRandUnit() * TWO_PI, spd = 1.4 + detRandUnit() * 2.6;
+      m.position.set(x, y, z);
+      scene.add(m);
+      particles.push({ mesh: m, vx: Math.cos(a) * spd, vy: 2.0 + detRandUnit() * 2.8, vz: Math.sin(a) * spd, life: 0.85, maxLife: 0.85 });
+    }
+  }
+  const ripples = [];
+  const rippleGeo = new THREE.RingGeometry(0.22, 0.34, 24); rippleGeo.rotateX(-Math.PI / 2);
+  function spawnWaterRipple(x, z) {
+    const mat = new THREE.MeshBasicMaterial({ color: 0xb8f0ff, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false });
+    const m = new THREE.Mesh(rippleGeo, mat);
+    m.position.set(x, -0.11, z);
+    scene.add(m);
+    ripples.push({ mesh: m, life: 1.0 });
+  }
+
+  const targetRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.9, 1.18, 32),
+    new THREE.MeshBasicMaterial({ color: 0xf5d27a, transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false })
+  );
+  targetRing.rotation.x = -Math.PI / 2;
+  targetRing.visible = false;
+  scene.add(targetRing);
+
   const terrGeo = new THREE.PlaneGeometry(140, 140, 112, 112); terrGeo.rotateX(-Math.PI / 2);
   const posAttr = terrGeo.attributes.position, colors = new Float32Array(posAttr.count * 3);
   for (let i = 0; i < posAttr.count; i++) {
@@ -873,20 +961,25 @@
     roughnessMap: pbrGrass.roughnessMap, roughness: 0.94, metalness: 0.0, vertexColors: true
   });
   const terrainMesh = new THREE.Mesh(terrGeo, terrainMat); terrainMesh.receiveShadow = true; scene.add(terrainMesh);
+  // Register terrain as raycast occluder so dry ground NEVER passes clicks through to buried water!
+  terrainMesh.userData.interactMeta = { id: 'terrain_occluder' };
+  raycastTargets.push(terrainMesh);
 
   const waterGeo = new THREE.PlaneGeometry(140, 140, 32, 32); waterGeo.rotateX(-Math.PI / 2);
   const waterMesh = new THREE.Mesh(waterGeo, new THREE.MeshStandardMaterial({
     color: 0x3ea8c8, emissive: 0x0e3548, emissiveIntensity: 0.22, roughness: 0.16, metalness: 0.22, transparent: true, opacity: 0.84
   }));
   waterMesh.position.y = -0.18; scene.add(waterMesh);
+  waterMesh.userData.interactMeta = { id: 'water', label: 'Ripple Starlit Stream', x: 0, z: -6, r: 99 };
+  raycastTargets.push(waterMesh);
 
   const GRASS_COUNT = 2000;
   const bladeGeo = new THREE.ConeGeometry(0.06, 0.52, 3); bladeGeo.translate(0, 0.26, 0);
-  const grassInst = new THREE.InstancedMesh(bladeGeo, new THREE.MeshStandardMaterial({ color: 0x5db84f, roughness: 0.88 }), GRASS_COUNT);
+  const grassInst = new THREE.InstancedMesh(bladeGeo, new THREE.MeshStandardMaterial({ color: SEASONS[0].foliage, roughness: 0.88 }), GRASS_COUNT);
   const grassBases = [], dummy = new THREE.Object3D();
   for (let i = 0; i < GRASS_COUNT; i++) {
     const gx = (detRandUnit() - 0.5) * 90, gz = (detRandUnit() - 0.5) * 90, gy = terrainHeight(gx, gz);
-    if (gy < 0.42 || (Math.abs(gx) < 3.0 && gz > -16 && gz < 6)) grassBases.push({ x: gx, y: -30, z: gz, s: 0.001, ph: 0 });
+    if (gy < 0.42 || (Math.abs(gx) < 3.0 && gz > -17 && gz < 8)) grassBases.push({ x: gx, y: -30, z: gz, s: 0.001, ph: 0 });
     else grassBases.push({ x: gx, y: gy - 0.10, z: gz, s: 0.72 + detRandUnit() * 0.75, ph: detRandUnit() * TWO_PI });
     dummy.position.set(grassBases[i].x, grassBases[i].y, grassBases[i].z);
     dummy.scale.set(grassBases[i].s, grassBases[i].s, grassBases[i].s);
@@ -896,30 +989,56 @@
 
   const stoneMat = new THREE.MeshStandardMaterial({ map: pbrStone.map, normalMap: pbrStone.normalMap, roughnessMap: pbrStone.roughnessMap, roughness: 0.84 });
   const bridgeGroup = new THREE.Group();
+  const bridgeLanternMats = [];
   for (let i = -6; i <= 6; i++) {
     const t = i / 6, zPos = t * 10.5, yArch = Math.cos(t * Math.PI * 0.5) * 2.5 + 0.35;
     const block = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.55, 1.85), stoneMat);
     block.position.set(0, yArch, zPos); block.rotation.x = Math.sin(t * Math.PI * 0.5) * 0.22; block.castShadow = block.receiveShadow = true;
     bridgeGroup.add(block);
     for (const side of [-1.75, 1.75]) {
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.85, 0.28), stoneMat);
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.90, 0.30), stoneMat);
       post.position.set(side, yArch + 0.55, zPos); bridgeGroup.add(post);
+      addCollider(side, zPos - 6.0, 0.32, 'stone_post', post);
+      if (i % 3 === 0) {
+        const lMat = new THREE.MeshStandardMaterial({ color: 0xffe48a, emissive: 0xffc84a, emissiveIntensity: state.worldScars.bridgeLanternsLit ? 1.1 : 0.15 });
+        const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), lMat);
+        orb.position.set(side, yArch + 1.15, zPos);
+        bridgeGroup.add(orb);
+        bridgeLanternMats.push(lMat);
+      }
     }
   }
   bridgeGroup.position.set(0, 0, -6.0); scene.add(bridgeGroup);
 
   const barkMat = new THREE.MeshStandardMaterial({ map: pbrBark.map, normalMap: pbrBark.normalMap, roughness: 0.9 });
-  const leafMat = new THREE.MeshStandardMaterial({ color: 0x4ca656, roughness: 0.82 });
-  [[-18, 12, 1.2], [-22, -16, 1.35], [22, 14, 1.15], [24, -18, 1.3], [-14, -24, 1.1], [15, 26, 1.25], [-26, 0, 1.15], [27, 0, 1.2]].forEach(([x, z, s]) => {
+  const leafMat = new THREE.MeshStandardMaterial({ color: SEASONS[0].foliage, roughness: 0.82 });
+  const interactiveTrees = [];
+  [[-12, 4, 1.15], [11, 2, 1.1], [-18, 12, 1.2], [-22, -16, 1.35], [22, 14, 1.15], [24, -18, 1.3], [-14, -24, 1.1], [15, 26, 1.25]].forEach(([x, z, s], idx) => {
     const g = new THREE.Group(), y = terrainHeight(x, z);
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.26 * s, 0.42 * s, 3.6 * s, 7), barkMat); trunk.position.y = 1.8 * s; g.add(trunk);
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28 * s, 0.44 * s, 3.6 * s, 7), barkMat); trunk.position.y = 1.8 * s; trunk.castShadow = true; g.add(trunk);
     [[0, 4.1, 0, 1.9], [-1.1, 3.5, 0.6, 1.35], [1.2, 3.6, -0.5, 1.4], [0.2, 4.9, -0.2, 1.25]].forEach(([px, py, pz, r]) => {
-      const c = new THREE.Mesh(new THREE.IcosahedronGeometry(r * s, 1), leafMat); c.position.set(px * s, py * s, pz * s); g.add(c);
+      const c = new THREE.Mesh(new THREE.IcosahedronGeometry(r * s, 1), leafMat); c.position.set(px * s, py * s, pz * s); c.castShadow = true; g.add(c);
     });
     g.position.set(x, y - 0.15, z); scene.add(g);
+    const treeObj = { id: 'tree_' + idx, label: 'Shake Starlight Oak', x, z, r: 3.4, scale: s, group: g, shake: 0, cooldown: 0 };
+    interactiveTrees.push(treeObj);
+    addCollider(x, z, 0.55 * s, 'tree', treeObj);
+    tagRaycastable(g, treeObj);
   });
 
-  // Home Sanctuary Hearth (Safe Instant-Teleport Base)
+  const totemPos = { x: -3.6, z: 3.8 };
+  const totemGroup = new THREE.Group();
+  const totemBase = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.72, 1.9, 8), stoneMat); totemBase.position.y = 0.95;
+  const totemOrbMat = new THREE.MeshStandardMaterial({ color: SEASONS[0].accent, emissive: SEASONS[0].accent, emissiveIntensity: 0.85, roughness: 0.25 });
+  const totemOrb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 0), totemOrbMat); totemOrb.position.y = 2.45;
+  const totemHalo = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.05, 8, 24), new THREE.MeshStandardMaterial({ color: 0xf5d27a, emissive: 0xf5d27a, emissiveIntensity: 0.9 }));
+  totemHalo.rotation.x = Math.PI / 2; totemHalo.position.y = 2.45;
+  totemHalo.visible = !!state.worldScars.totemAttuned;
+  totemGroup.add(totemBase, totemOrb, totemHalo);
+  totemGroup.position.set(totemPos.x, terrainHeight(totemPos.x, totemPos.z), totemPos.z);
+  scene.add(totemGroup);
+  addCollider(totemPos.x, totemPos.z, 0.78, 'totem', totemGroup);
+
   const homePos = { x: -5.5, z: 12.0 };
   const homeGroup = new THREE.Group();
   const hearthBase = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.5, 0.35, 12), stoneMat); hearthBase.position.y = 0.18;
@@ -930,8 +1049,8 @@
   homeGroup.add(hearthBase, hearthRing, hearthLantern);
   homeGroup.position.set(homePos.x, terrainHeight(homePos.x, homePos.z), homePos.z);
   scene.add(homeGroup);
+  addCollider(homePos.x, homePos.z, 0.62, 'hearth', homeGroup);
 
-  // Live Interactive Starlight Rainbow Rings (Fly-through collision + reward!)
   const rainbowColors = [0xff6b8b, 0xffb35c, 0xffe46b, 0x7ef0c4, 0x73c2ff, 0xb88cff];
   const rainbowRings = [
     { x: 0, y: 7.6, z: -18, cooldown: 0, mesh: null },
@@ -945,49 +1064,48 @@
     rr.mesh = rg;
   });
 
-  // 3-Speed Living Botany (Fast Clover, Medium Fern, Slow Starlight Bloom)
   const livingPlants = [
-    { id: 'pl0', kind: 'clover', label: 'Sun-Clover (Fast)', x: -8, z: 7, rate: 0.14, growth: 0.85, color: 0x7ef0c4 },
-    { id: 'pl1', kind: 'clover', label: 'Sun-Clover (Fast)', x: 6, z: 9, rate: 0.14, growth: 1.0, color: 0x7ef0c4 },
-    { id: 'pl2', kind: 'clover', label: 'Sun-Clover (Fast)', x: 9, z: 14, rate: 0.14, growth: 0.65, color: 0x7ef0c4 },
-    { id: 'pl3', kind: 'fern',   label: 'Meadow Fern (Med)', x: -12, z: 5, rate: 0.08, growth: 0.90, color: 0x8fd8ff },
+    { id: 'pl0', kind: 'clover', label: 'Sun-Clover (Fast)', x: -4.2, z: 6.2, rate: 0.14, growth: 1.0, color: 0x7ef0c4 },
+    { id: 'pl1', kind: 'clover', label: 'Sun-Clover (Fast)', x: 5.2, z: 7.0, rate: 0.14, growth: 1.0, color: 0x7ef0c4 },
+    { id: 'pl2', kind: 'clover', label: 'Sun-Clover (Fast)', x: 9, z: 14, rate: 0.14, growth: 0.70, color: 0x7ef0c4 },
+    { id: 'pl3', kind: 'fern',   label: 'Meadow Fern (Med)', x: -10, z: 5, rate: 0.08, growth: 0.92, color: 0x8fd8ff },
     { id: 'pl4', kind: 'fern',   label: 'Meadow Fern (Med)', x: 11, z: -2, rate: 0.08, growth: 1.0, color: 0x8fd8ff },
-    { id: 'pl5', kind: 'fern',   label: 'Meadow Fern (Med)', x: -5, z: -10, rate: 0.08, growth: 0.70, color: 0x8fd8ff },
+    { id: 'pl5', kind: 'fern',   label: 'Meadow Fern (Med)', x: -5, z: -10, rate: 0.08, growth: 0.75, color: 0x8fd8ff },
     { id: 'pl6', kind: 'dew',    label: 'Starlight Bloom (Slow)', x: -16, z: -7, rate: 0.04, growth: 0.95, color: 0xf5d27a },
     { id: 'pl7', kind: 'dew',    label: 'Starlight Bloom (Slow)', x: 16, z: 9, rate: 0.04, growth: 1.0, color: 0xf5d27a },
-    { id: 'pl8', kind: 'dew',    label: 'Starlight Bloom (Slow)', x: 2, z: 16, rate: 0.04, growth: 0.80, color: 0xf5d27a }
+    { id: 'pl8', kind: 'dew',    label: 'Starlight Bloom (Slow)', x: 2, z: 15, rate: 0.04, growth: 0.85, color: 0xf5d27a }
   ];
   livingPlants.forEach((pl) => {
     const g = new THREE.Group();
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.6, 6), new THREE.MeshStandardMaterial({ color: 0x4ca656 }));
-    stem.position.y = 0.3;
-    const bloom = new THREE.Mesh(new THREE.DodecahedronGeometry(0.28, 0), new THREE.MeshStandardMaterial({ color: pl.color, emissive: pl.color, emissiveIntensity: 0.45 }));
-    bloom.position.y = 0.68;
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.10, 0.65, 6), new THREE.MeshStandardMaterial({ color: 0x4ca656 }));
+    stem.position.y = 0.32;
+    const bloom = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32, 0), new THREE.MeshStandardMaterial({ color: pl.color, emissive: pl.color, emissiveIntensity: 0.55 }));
+    bloom.position.y = 0.74;
     g.add(stem, bloom);
     g.position.set(pl.x, terrainHeight(pl.x, pl.z), pl.z);
     g.scale.setScalar(0.35 + pl.growth * 0.75);
     scene.add(g);
-    pl.mesh = g;
+    pl.mesh = g; pl.bloom = bloom;
+    tagRaycastable(g, { id: 'plant_' + pl.id, label: 'Harvest ' + pl.label, x: pl.x, z: pl.z, r: 3.2, plant: pl });
   });
 
-  // Bioluminescent Mycelium Glade
-  const mycelMat = new THREE.MeshStandardMaterial({ map: pbrMycel.map, emissive: 0x3ef0d0, emissiveIntensity: 0.65, roughness: 0.35 });
+  const mycelMat = new THREE.MeshStandardMaterial({ map: pbrMycel.map, emissive: 0x3ef0d0, emissiveIntensity: state.worldScars.myceliumBloomed ? 1.1 : 0.65, roughness: 0.35 });
   const mycelPos = { x: -15, z: -2 };
+  const mycelGroup = new THREE.Group();
   for (let i = 0; i < 9; i++) {
-    const a = (i / 9) * TWO_PI, rad = 1.6 + (i % 3) * 1.1, mx = mycelPos.x + Math.cos(a) * rad, mz = mycelPos.z + Math.sin(a) * rad, my = terrainHeight(mx, mz);
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 0.75, 7), new THREE.MeshStandardMaterial({ color: 0xe6f8f5 })); stem.position.set(mx, my + 0.36, mz);
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.45 + (i % 3) * 0.12, 12, 8, 0, TWO_PI, 0, Math.PI * 0.55), mycelMat); cap.position.set(mx, my + 0.72, mz);
-    scene.add(stem, cap);
+    const a = (i / 9) * TWO_PI, rad = 1.6 + (i % 3) * 1.1, mx = Math.cos(a) * rad, mz = Math.sin(a) * rad, my = terrainHeight(mycelPos.x + mx, mycelPos.z + mz);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 0.75, 7), new THREE.MeshStandardMaterial({ color: 0xe6f8f5 })); stem.position.set(mycelPos.x + mx, my + 0.36, mycelPos.z + mz);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.45 + (i % 3) * 0.12, 12, 8, 0, TWO_PI, 0, Math.PI * 0.55), mycelMat); cap.position.set(mycelPos.x + mx, my + 0.72, mycelPos.z + mz);
+    mycelGroup.add(stem, cap);
   }
+  scene.add(mycelGroup);
 
-  // Thermal Updrafts
   const thermals = [{ x: 9, z: -4, r: 3.4 }, { x: -9, z: -14, r: 3.4 }], thermalMeshes = [];
   thermals.forEach((th) => {
     const col = new THREE.Mesh(new THREE.CylinderGeometry(th.r * 0.75, th.r * 0.95, 13, 18, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe48a, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false }));
     col.position.set(th.x, terrainHeight(th.x, th.z) + 6.5, th.z); scene.add(col); thermalMeshes.push(col);
   });
 
-  // Original Meadow Pulley Hoist (2:1 STEM Mechanic, live WASM-conserved)
   const pulleyPos = { x: 13, z: 3 }, pulleyGroup = new THREE.Group();
   const postL = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 4.6, 8), barkMat); postL.position.set(-1.4, 2.3, 0);
   const postR = postL.clone(); postR.position.x = 1.4;
@@ -996,17 +1114,18 @@
   const basket = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.48, 0.75, 10), new THREE.MeshStandardMaterial({ color: 0xc98a4b, roughness: 0.85 })); basket.position.set(0, 0.8, 0);
   const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 3.4, 6), new THREE.MeshStandardMaterial({ color: 0xe6d4a8 })); rope.position.set(0, 2.6, 0);
   pulleyGroup.add(postL, postR, beam, wheel, basket, rope); pulleyGroup.position.set(pulleyPos.x, terrainHeight(pulleyPos.x, pulleyPos.z), pulleyPos.z); scene.add(pulleyGroup);
+  addCollider(pulleyPos.x - 1.4, pulleyPos.z, 0.32, 'pulley_post', pulleyGroup);
+  addCollider(pulleyPos.x + 1.4, pulleyPos.z, 0.32, 'pulley_post', pulleyGroup);
 
-  // Neutral Starlight Waystone Guide
-  const guidePos = { x: 3.2, z: 4.5 };
+  const guidePos = { x: 3.2, z: 3.8 };
   const guideGroup = new THREE.Group();
-  const guidePillar = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.38, 1.6, 8), stoneMat); guidePillar.position.y = 0.8;
-  const guideCrystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.36, 0), new THREE.MeshStandardMaterial({ color: 0x7ef0c4, emissive: 0x7ef0c4, emissiveIntensity: 0.85 })); guideCrystal.position.y = 2.05;
+  const guidePillar = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 1.6, 8), stoneMat); guidePillar.position.y = 0.8;
+  const guideCrystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.38, 0), new THREE.MeshStandardMaterial({ color: 0x7ef0c4, emissive: 0x7ef0c4, emissiveIntensity: 0.9 })); guideCrystal.position.y = 2.08;
   guideGroup.add(guidePillar, guideCrystal);
   guideGroup.position.set(guidePos.x, terrainHeight(guidePos.x, guidePos.z), guidePos.z);
   scene.add(guideGroup);
+  addCollider(guidePos.x, guidePos.z, 0.55, 'waystone', guideGroup);
 
-  // 3 Interactive Creative Studios
   const studios = [
     { id: 'music',  name: 'Music Chime Pavilion',   x: -14, z: 16, color: 0x7ef0c4 },
     { id: 'paint',  name: 'Painting Pigment Studio', x: 0,   z: 22, color: 0xff9ec7 },
@@ -1016,17 +1135,23 @@
     const g = new THREE.Group();
     const fl = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.8, 0.35, 8), stoneMat); fl.position.y = 0.18;
     const rf = new THREE.Mesh(new THREE.ConeGeometry(2.9, 1.5, 8), new THREE.MeshStandardMaterial({ color: st.color, roughness: 0.55 })); rf.position.y = 3.5;
-    for (let k = 0; k < 4; k++) { const a = (k / 4) * TWO_PI + Math.PI / 4; const p = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 2.8, 7), barkMat); p.position.set(Math.cos(a) * 1.9, 1.5, Math.sin(a) * 1.9); g.add(p); }
-    const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.38, 0), new THREE.MeshStandardMaterial({ color: st.color, emissive: st.color, emissiveIntensity: 0.7 })); orb.position.y = 1.65;
+    for (let k = 0; k < 4; k++) {
+      const a = (k / 4) * TWO_PI + Math.PI / 4;
+      const px = Math.cos(a) * 1.9, pz = Math.sin(a) * 1.9;
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 2.8, 7), barkMat); p.position.set(px, 1.5, pz); g.add(p);
+      addCollider(st.x + px, st.z + pz, 0.25, 'studio_pillar', g);
+    }
+    const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 0), new THREE.MeshStandardMaterial({ color: st.color, emissive: st.color, emissiveIntensity: 0.78 })); orb.position.y = 1.65;
     g.add(fl, rf, orb); g.position.set(st.x, terrainHeight(st.x, st.z), st.z); scene.add(g);
+    tagRaycastable(g, { id: 'studio_' + st.id, label: 'Use ' + st.name, x: st.x, z: st.z, r: 4.8 });
   });
 
-  // Sculpted 3D Player Rig + Live Lantern PointLight
   const playerGroup = new THREE.Group();
   const tunicMat = new THREE.MeshStandardMaterial({ map: pbrFabric.map, color: PIGMENTS[0].tunic, roughness: 0.72 });
   const skinMat = new THREE.MeshStandardMaterial({ color: 0xf2c8a2, roughness: 0.65 });
   const bootMat = new THREE.MeshStandardMaterial({ color: 0x5c3e2c, roughness: 0.85 });
-  const capeMat = new THREE.MeshStandardMaterial({ color: PIGMENTS[0].cape, roughness: 0.75, side: THREE.DoubleSide });
+  const capeMat = new THREE.MeshStandardMaterial({ color: PIGMENTS[0].cape, roughness: 0.72, side: THREE.DoubleSide });
+  const trimMat = new THREE.MeshStandardMaterial({ color: 0xf5d27a, roughness: 0.45, metalness: 0.25 });
   const gliderMat = new THREE.MeshStandardMaterial({ color: 0xe8d08e, roughness: 0.6, side: THREE.DoubleSide });
   const pTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.38, 0.95, 10), tunicMat); pTorso.position.y = 1.12;
   const pHead = new THREE.Mesh(new THREE.SphereGeometry(0.29, 14, 12), skinMat); pHead.position.y = 1.82;
@@ -1037,20 +1162,29 @@
   const pArmR = pArmL.clone(); pArmR.position.x = 0.38;
   const lantern = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), new THREE.MeshStandardMaterial({ color: 0xffe48a, emissive: 0xffcf5c, emissiveIntensity: 1.0 })); lantern.position.set(0.36, 0.86, 0.14);
   const lanternLight = new THREE.PointLight(0xffe48a, 1.1, 14); lanternLight.position.set(0.36, 1.0, 0.25);
-  const capePivot = new THREE.Group(); capePivot.position.set(0, 1.52, -0.28);
-  const capeTop = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 0.52), capeMat); capeTop.position.set(0, -0.26, -0.05);
-  const capeBot = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 0.48), capeMat); capeBot.position.set(0, -0.72, -0.1);
-  capePivot.add(capeTop, capeBot);
+
+  const capePivot = new THREE.Group(); capePivot.position.set(0, 1.54, -0.24);
+  const capeCollar = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.055, 8, 16, Math.PI * 1.15), trimMat);
+  capeCollar.rotation.x = Math.PI / 2; capeCollar.rotation.z = -Math.PI * 0.08;
+  const capeUpper = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.38, 0.56, 8, 1, true, Math.PI * 0.68, Math.PI * 0.64), capeMat);
+  capeUpper.position.set(0, -0.28, 0.08);
+  const capeLowerPivot = new THREE.Group(); capeLowerPivot.position.set(0, -0.54, -0.06);
+  const capeLower = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.48, 0.46, 8, 1, true, Math.PI * 0.66, Math.PI * 0.68), capeMat);
+  capeLower.position.set(0, -0.23, 0.14);
+  capeLowerPivot.add(capeLower);
+  capePivot.add(capeCollar, capeUpper, capeLowerPivot);
+
   const gliderMesh = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.06, 0.85), gliderMat); gliderMesh.position.set(0, 2.38, 0); gliderMesh.visible = false;
   playerGroup.add(pTorso, pHead, pHat, pLegL, pLegR, pArmL, pArmR, lantern, lanternLight, capePivot, gliderMesh); scene.add(playerGroup);
 
-  // Sculpted 3D Spirit Animal Companion
   const spiritGroup = new THREE.Group();
   scene.add(spiritGroup);
-  const spiritPos = { x: 1.8, y: terrainHeight(1.8, 11.2) + 0.3, z: 11.2 };
+  const spiritPos = { x: 1.8, y: getSurfaceHeight(1.8, 8.8) + 0.3, z: 8.8 };
   let spiritAuraRing = null;
 
   function rebuildSpiritMesh(sp) {
+    // Cleanly untag old meshes from raycastTargets before removing (fixes ghost-mesh leak!)
+    untagRaycastable(spiritGroup);
     while (spiritGroup.children.length > 0) spiritGroup.remove(spiritGroup.children[0]);
     const bMat = new THREE.MeshStandardMaterial({ color: sp.bodyHex, roughness: 0.62 });
     const aMat = new THREE.MeshStandardMaterial({ color: sp.accentHex, roughness: 0.55 });
@@ -1090,6 +1224,7 @@
     spiritAuraRing = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.032, 8, 28), gMat);
     spiritAuraRing.rotation.x = Math.PI / 2; spiritAuraRing.position.y = 0.12;
     spiritGroup.add(spiritAuraRing);
+    tagRaycastable(spiritGroup, { id: 'spirit_pet', label: 'Pet ' + sp.species, x: spiritPos.x, z: spiritPos.z, r: 6.0 });
 
     document.getElementById('spirit-orb-dot').style.background = sp.auraCss;
     document.getElementById('spirit-orb-dot').style.boxShadow = `0 0 12px ${sp.auraCss}`;
@@ -1098,7 +1233,6 @@
   }
   rebuildSpiritMesh(state.spirit);
 
-  // Luna the Unicorn
   const lunaGroup = new THREE.Group(), lunaMat = new THREE.MeshStandardMaterial({ color: 0xf7f5ff, roughness: 0.45 });
   const lBody = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.42, 1.35, 10), lunaMat); lBody.rotation.x = Math.PI / 2; lBody.position.y = 1.05;
   const lNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.28, 0.72, 8), lunaMat); lNeck.position.set(0, 1.48, 0.56); lNeck.rotation.x = 0.35;
@@ -1107,6 +1241,7 @@
   [[-0.2, 0.44], [0.2, 0.44], [-0.2, -0.44], [0.2, -0.44]].forEach(([lx, lz]) => { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.06, 0.95, 7), lunaMat); l.position.set(lx, 0.48, lz); lunaGroup.add(l); });
   lunaGroup.add(lBody, lNeck, lHead, lHorn);
   const lunaPos = { x: -4.5, z: -15.5 }; lunaGroup.position.set(lunaPos.x, terrainHeight(lunaPos.x, lunaPos.z), lunaPos.z); scene.add(lunaGroup);
+  addCollider(lunaPos.x, lunaPos.z, 0.95, 'luna', lunaGroup);
 
   const shardPositions = [
     { x: 13, z: 3, name: 'Pulley Shard', collected: false },
@@ -1116,32 +1251,78 @@
   ];
   const shardMeshes = shardPositions.map((sp) => {
     const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 0), new THREE.MeshStandardMaterial({ color: 0xffe885, emissive: 0xffcf4a, emissiveIntensity: 0.95, roughness: 0.2 }));
-    m.position.set(sp.x, terrainHeight(sp.x, sp.z) + 1.45, sp.z); scene.add(m); return m;
+    m.position.set(sp.x, getSurfaceHeight(sp.x, sp.z) + 1.45, sp.z); scene.add(m); return m;
   });
 
-  const player = { x: 0, y: terrainHeight(0, 10), z: 10, vy: 0, yaw: Math.PI, camYaw: 0.0, camPitch: 0.18, onGround: true, gliding: false, walkPhase: 0 };
+  const INTERACTABLES = [
+    { id: 'totem',  label: 'Attune Season Totem (Shift World Season)', x: totemPos.x, z: totemPos.z, r: 4.0 },
+    { id: 'guide',  label: 'Commune with Waystone Guide (Story)', x: guidePos.x, z: guidePos.z, r: 4.0 },
+    { id: 'home',   label: 'Rest at Sanctuary Hearth (Refill Stamina)', x: homePos.x, z: homePos.z, r: 4.2 },
+    { id: 'pulley', label: 'Operate Meadow Pulley Hoist (2:1 STEM)', x: pulleyPos.x, z: pulleyPos.z, r: 4.6 },
+    { id: 'mycel',  label: 'Tend Mycelium Glade (Ecology)', x: mycelPos.x, z: mycelPos.z, r: 5.2 },
+    { id: 'luna',   label: 'Greet Luna the Unicorn', x: lunaPos.x, z: lunaPos.z, r: 4.6 },
+    ...studios.map((s) => ({ id: 'studio_' + s.id, label: 'Use ' + s.name, x: s.x, z: s.z, r: 4.8 })),
+    ...livingPlants.map((pl) => ({ id: 'plant_' + pl.id, label: 'Harvest ' + pl.label, x: pl.x, z: pl.z, r: 3.2, plant: pl })),
+    ...interactiveTrees
+  ];
+  tagRaycastable(totemGroup, INTERACTABLES[0]);
+  tagRaycastable(guideGroup, INTERACTABLES[1]);
+  tagRaycastable(homeGroup, INTERACTABLES[2]);
+  tagRaycastable(pulleyGroup, INTERACTABLES[3]);
+  tagRaycastable(mycelGroup, INTERACTABLES[4]);
+  tagRaycastable(lunaGroup, INTERACTABLES[5]);
+
+  const PLAYER_RADIUS = 0.48;
+  const player = { x: 0, y: getSurfaceHeight(0, 8.2), z: 8.2, vy: 0, yaw: Math.PI, camYaw: 0.0, camPitch: 0.16, onGround: true, gliding: false, walkPhase: 0 };
+
+  // Solid 3D Collision Solver (zf_phy02 smooth push-out + bridge-side blocking when in river!)
+  function resolveSolidCollisions(nx, nz, radius, currentY) {
+    let x = Math.max(-58, Math.min(58, nx));
+    let z = Math.max(-58, Math.min(58, nz));
+    let hit = null;
+    for (let iter = 0; iter < 2; iter++) {
+      for (let i = 0; i < COLLIDERS.length; i++) {
+        const c = COLLIDERS[i];
+        const dx = x - c.x, dz = z - c.z;
+        const minDist = radius + c.r;
+        const dSq = dx * dx + dz * dz;
+        if (dSq < minDist * minDist) {
+          const d = Math.sqrt(dSq) || 0.0001;
+          const push = minDist - d;
+          x += (dx / d) * push;
+          z += (dz / d) * push;
+          hit = c;
+        }
+      }
+      // Block walking sideways through the Stone Bridge arch from down in the river
+      if (currentY !== undefined && z >= -16.5 && z <= 4.5 && Math.abs(x) < 1.9 + radius) {
+        const bh = bridgeDeckHeight(z);
+        if (currentY < bh - 1.15) {
+          x = (x >= 0 ? 1 : -1) * (1.9 + radius);
+          hit = { kind: 'bridge_arch', ref: bridgeGroup };
+        }
+      }
+    }
+    return { x, z, hit };
+  }
+
   function computeCameraTarget() {
-    const d = 8.8, cx = player.x + Math.sin(player.camYaw) * Math.cos(player.camPitch) * d, cz = player.z + Math.cos(player.camYaw) * Math.cos(player.camPitch) * d;
-    const cy = Math.max(terrainHeight(cx, cz) + 1.6, player.y + 2.4 + Math.sin(player.camPitch) * d * 0.6);
+    const d = 8.4;
+    const cx = player.x + Math.sin(player.camYaw) * Math.cos(player.camPitch) * d;
+    const cz = player.z + Math.cos(player.camYaw) * Math.cos(player.camPitch) * d;
+    const cy = Math.max(getSurfaceHeight(cx, cz) + 1.6, player.y + 2.5 + Math.sin(player.camPitch) * d * 0.58);
     return new THREE.Vector3(cx, cy, cz);
   }
   playerGroup.position.set(player.x, player.y, player.z); playerGroup.rotation.y = player.yaw;
-  camera.position.copy(computeCameraTarget()); camera.lookAt(player.x, player.y + 2.1, player.z - 6.0);
+  camera.position.copy(computeCameraTarget()); camera.lookAt(player.x, player.y + 1.9, player.z - 8.0);
 
   const keys = {}, dpadDirs = { up: false, down: false, left: false, right: false };
-  let draggingCam = false, lastDragX = 0, lastDragY = 0, activePOI = null;
-  const INTERACTABLES = [
-    { id: 'home',   label: 'Rest at Sanctuary Hearth (Refill Stamina)', x: homePos.x, z: homePos.z, r: 4.0 },
-    { id: 'guide',  label: 'Commune with Waystone Guide (Story)', x: guidePos.x, z: guidePos.z, r: 4.0 },
-    { id: 'pulley', label: 'Operate Meadow Pulley Hoist (2:1 STEM)', x: pulleyPos.x, z: pulleyPos.z, r: 4.5 },
-    { id: 'mycel',  label: 'Tend Mycelium Glade (Ecology)', x: mycelPos.x, z: mycelPos.z, r: 5.0 },
-    { id: 'luna',   label: 'Greet Luna the Unicorn', x: lunaPos.x, z: lunaPos.z, r: 4.5 },
-    ...studios.map((s) => ({ id: 'studio_' + s.id, label: 'Use ' + s.name, x: s.x, z: s.z, r: 4.4 })),
-    ...livingPlants.map((pl) => ({ id: 'plant_' + pl.id, label: 'Harvest ' + pl.label, x: pl.x, z: pl.z, r: 2.8, plant: pl }))
-  ];
+  const raycaster = new THREE.Raycaster();
+  const pointerNDC = new THREE.Vector2();
+  let draggingCam = false, dragStartX = 0, dragStartY = 0, lastDragX = 0, lastDragY = 0, pointerMoved = false, activePOI = null;
 
   // =========================================================================
-  // 7. MODIFIABLE HUD ENGINE (Scale, Opacity, Visibility, Drag & Persist)
+  // 7. MODIFIABLE HUD ENGINE (Responsive Zero-Overlap, Scale, Opacity, Drag)
   // =========================================================================
   function applyHudConfig() {
     const h = state.hud;
@@ -1172,7 +1353,7 @@
         el.style.left = ''; el.style.top = ''; el.style.right = ''; el.style.bottom = ''; el.style.transform = '';
       }
     });
-    saveHud(h);
+    saveJson('starlight_v85_hud', h);
   }
 
   let dragWidget = null, dragOffX = 0, dragOffY = 0;
@@ -1198,11 +1379,22 @@
       return;
     }
     if (!draggingCam) return;
+    if (Math.hypot(e.clientX - dragStartX, e.clientY - dragStartY) > 9) {
+      pointerMoved = true;
+      canvas.classList.add('dragging');
+    }
     player.camYaw -= (e.clientX - lastDragX) * 0.0055;
     player.camPitch = Math.max(0.08, Math.min(0.65, player.camPitch + (e.clientY - lastDragY) * 0.004));
     lastDragX = e.clientX; lastDragY = e.clientY;
   });
-  window.addEventListener('pointerup', () => { dragWidget = null; draggingCam = false; });
+  window.addEventListener('pointerup', (e) => {
+    if (draggingCam && !pointerMoved && !state.hudEditMode) {
+      handleWorldTap(e.clientX, e.clientY);
+    }
+    dragWidget = null; draggingCam = false; pointerMoved = false;
+    canvas.classList.remove('dragging');
+  });
+
   function setHudEditMode(on) {
     state.hudEditMode = !!on;
     document.body.classList.toggle('hud-edit-mode', state.hudEditMode);
@@ -1246,13 +1438,13 @@
   }
 
   document.getElementById('sq-back').addEventListener('click', () => { if (state.spiritStep > 0) { state.spiritStep--; renderSpiritModal(); } });
-  document.getElementById('sq-skip').addEventListener('click', () => { document.getElementById('spirit-modal').classList.add('hidden'); showToast(`${state.spirit.species} joined (${state.spirit.trait})`); });
+  document.getElementById('sq-skip').addEventListener('click', () => { document.getElementById('spirit-modal').classList.add('hidden'); showToast(`${state.spirit.species} joined! Tap any tree, plant, water, or landmark.`); });
   document.getElementById('sq-next').addEventListener('click', () => {
     if (state.spiritStep < 2) { state.spiritStep++; renderSpiritModal(); }
     else {
       document.getElementById('spirit-modal').classList.add('hidden');
       state.chronicle.push(`Bonded with ${state.spirit.species} (#${String(state.spirit.code).padStart(2, '0')}, ${state.spirit.trait}).`);
-      playChime(7); showToast(`Bonded with ${state.spirit.species} (${state.spirit.trait})`);
+      playChime(7); showToast(`Bonded with ${state.spirit.species}! Tap world objects or press E.`);
     }
   });
   document.getElementById('hud-spirit-badge').addEventListener('click', () => {
@@ -1261,8 +1453,13 @@
   });
 
   // =========================================================================
-  // 9. ANTI-DECEPTION DEEP INTEGRATION AUDIT & DRAWER UI
+  // 9. ANTI-DECEPTION DEEP INTEGRATION & COLLISION AUDIT (13-CHECK)
   // =========================================================================
+  function rectsOverlap(a, b) {
+    if (!a || !b || a.width === 0 || b.width === 0) return false;
+    return !(a.right <= b.left + 1 || a.left >= b.right - 1 || a.bottom <= b.top + 1 || a.top >= b.bottom - 1);
+  }
+
   function runPreReleaseTests() {
     let spiritBijectiveOk = true;
     const seenCodes = new Set();
@@ -1272,7 +1469,6 @@
       seenCodes.add(s.code);
     }
 
-    // Anti-Deception Live Differential Probe: Verify Spirit Traits & Skill Tree actually alter physics!
     const baseSk = { naturalist: 1, artificer: 1, wayfarer: 1, chronicler: 1 };
     const upSk   = { naturalist: 3, artificer: 3, wayfarer: 3, chronicler: 3 };
     const pFox  = computeLivePhysics(inferSpiritAnimal(0, 0, 0), baseSk, state.crafted);
@@ -1281,6 +1477,19 @@
     const pUp   = computeLivePhysics(inferSpiritAnimal(0, 0, 0), upSk,   state.crafted);
     const spiritTraitsWired = (pFox.staminaRegen > pHare.staminaRegen) && (pHare.jumpVelocity > pFox.jumpVelocity) && (Math.abs(pOwl.glideSink) < Math.abs(pFox.glideSink));
     const skillsWired = (pUp.plantGrowthMul > pFox.plantGrowthMul) && (pUp.pulleyStep > pFox.pulleyStep) && (pUp.glideSpeed > pFox.glideSpeed) && (pUp.studioNotes > pFox.studioNotes);
+
+    const tree0 = interactiveTrees[0];
+    const colProbe = resolveSolidCollisions(tree0.x + 0.05, tree0.z, PLAYER_RADIUS, 2.0);
+    const pushedDist = Math.hypot(colProbe.x - tree0.x, colProbe.z - tree0.z);
+    const solidCollisionOk = Boolean(colProbe.hit && pushedDist >= (PLAYER_RADIUS + 0.55 * tree0.scale - 0.02));
+    const bridgeDeckOk = getSurfaceHeight(0, -6.0, 3.0) > terrainHeight(0, -6.0) + 1.5;
+    // Verify river-to-bridge teleport is blocked!
+    const riverUnderBridgeNoTeleport = getSurfaceHeight(0, -6.0, -1.2) <= terrainHeight(0, -6.0) + 0.05;
+
+    const rSpirit = document.getElementById('hud-spirit-badge').getBoundingClientRect();
+    const rCompass = document.getElementById('hud-compass').getBoundingClientRect();
+    const rActions = document.getElementById('hud-actions').getBoundingClientRect();
+    const hudZeroOverlap = !rectsOverlap(rSpirit, rCompass) && !rectsOverlap(rSpirit, rActions) && !rectsOverlap(rCompass, rActions);
 
     const fontPx = parseFloat(getComputedStyle(document.body).fontSize) || 16;
     const buttons = Array.from(document.querySelectorAll('.hud-btn, .d-btn, .t-btn'));
@@ -1292,19 +1501,23 @@
     const bypassCount = document.querySelectorAll('#sanctuary-lock button').length;
     const pbrOk = state.pbrAudit.size === 512 && state.pbrAudit.seamErr === 0 && state.pbrAudit.minNormalZ >= 128;
     const wasmLiveBound = wasmState.loaded && (wasmState.liveCalls.legal > 0);
-    const worldAssetsWired = (livingPlants.length === 9 && rainbowRings.length === 3 && studios.length === 3);
+    const raycastWired = raycastTargets.length >= 25 && raycastTargets.includes(terrainMesh) && COLLIDERS.length >= 30;
 
     state.lastTestReport = {
       wasm_10_of_10_live_bound: wasmLiveBound,
       legal_hold_davis_farmland: legalHoldEnforced,
       spirit_64_and_traits_wired: spiritBijectiveOk && seenCodes.size === 64 && spiritTraitsWired,
       skill_tree_4path_wired: skillsWired,
-      world_assets_wired: worldAssetsWired,
+      solid_collision_wired: solidCollisionOk,
+      bridge_deck_walkable: bridgeDeckOk,
+      bridge_no_river_teleport: riverUnderBridgeNoTeleport,
+      raycast_occluded_world: raycastWired,
+      hud_zero_overlap_active_viewport: hudZeroOverlap,
       a11y_font_ge_16: fontPx >= 16,
       a11y_touch_ge_44: minTouchPx >= 44,
       pbr_512_zero_seam: pbrOk,
       wellness_zero_bypass: bypassCount === 0,
-      all_pass: wasmLiveBound && legalHoldEnforced && spiritBijectiveOk && seenCodes.size === 64 && spiritTraitsWired && skillsWired && worldAssetsWired && fontPx >= 16 && minTouchPx >= 44 && pbrOk && bypassCount === 0
+      all_pass: wasmLiveBound && legalHoldEnforced && spiritBijectiveOk && seenCodes.size === 64 && spiritTraitsWired && skillsWired && solidCollisionOk && bridgeDeckOk && riverUnderBridgeNoTeleport && raycastWired && hudZeroOverlap && fontPx >= 16 && minTouchPx >= 44 && pbrOk && bypassCount === 0
     };
     return state.lastTestReport;
   }
@@ -1313,21 +1526,164 @@
   function showToast(msg) { toastEl.textContent = msg; toastEl.classList.add('show'); if (toastTimer) clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2800); }
   function debouncedOk() { const n = performance.now(); if (n - state.lastInputMs < 180) return false; state.lastInputMs = n; return true; }
   function enforceWellnessLock(reason) { state.wellnessLocked = true; document.getElementById('sanctuary-lock').classList.add('active'); document.getElementById('sanctuary-timer').textContent = reason + ' · 0 bypass controls present'; }
+
   function applySeason(idx) {
     state.seasonIdx = idx % SEASONS.length; const s = SEASONS[state.seasonIdx];
     skyUniforms.topColor.value.setHex(s.skyTop); skyUniforms.bottomColor.value.setHex(s.skyBot); skyUniforms.sunColor.value.setHex(s.sun);
     scene.fog.color.setHex(s.fog); sunLight.color.setHex(s.sun); terrainMat.color.setHex(s.grassTint);
+    leafMat.color.setHex(s.foliage); grassInst.material.color.setHex(s.foliage);
+    totemOrbMat.color.setHex(s.accent); totemOrbMat.emissive.setHex(s.accent);
     document.getElementById('season-pill').textContent = s.name; playChime(state.seasonIdx + 2);
   }
+
   function teleportHomeSanctuary() {
     if (state.wellnessLocked) return;
-    player.x = homePos.x; player.z = homePos.z + 2.4; player.y = terrainHeight(player.x, player.z);
+    player.x = homePos.x; player.z = homePos.z + 2.4; player.y = getSurfaceHeight(player.x, player.z);
     player.vy = 0; player.onGround = true; player.gliding = false;
     state.stamina = 100;
     spiritPos.x = player.x + 1.4; spiritPos.z = player.z;
+    spawnBurst(player.x, player.y + 1.0, player.z, 0x7ef0c4, 12);
     playChime(6);
     showToast('Teleported safely to Home Sanctuary Hearth (Stamina 100%).');
   }
+
+  // =========================================================================
+  // 10. INTERACTIVE WORLD ENGINE (OCCLUDED 3D RAYCAST + PROXIMITY E + SCARS)
+  // =========================================================================
+  function executeInteraction(target, hitPoint) {
+    if (!target) { showToast('Tap any tree, plant, river, totem, studio, pulley, or Luna — or walk closer and press E.'); return; }
+    const phys = computeLivePhysics(state.spirit, { naturalist: getSkillLevel('naturalist'), artificer: getSkillLevel('artificer'), wayfarer: getSkillLevel('wayfarer'), chronicler: getSkillLevel('chronicler') }, state.crafted);
+
+    if (target.id === 'water') {
+      const px = hitPoint ? hitPoint.x : player.x, pz = hitPoint ? hitPoint.z : player.z;
+      if (terrainHeight(px, pz) > -0.14) return;
+      spawnWaterRipple(px, pz); spawnBurst(px, 0.05, pz, 0x8fd8ff, 8);
+      playChime(4); showToast('Starlit Stream ripples softly!');
+    } else if (target.id === 'spirit_pet') {
+      spawnBurst(spiritPos.x, spiritPos.y + 0.8, spiritPos.z, state.spirit.auraHex, 12);
+      state.stamina = Math.min(100, state.stamina + 15);
+      playChime(7); showToast(`${state.spirit.species} chirps happily! (+15% Stamina)`);
+    } else if (target.id === 'totem') {
+      applySeason(state.seasonIdx + 1);
+      if (!state.worldScars.totemAttuned) {
+        state.worldScars.totemAttuned = true; totemHalo.visible = true;
+        saveJson('starlight_v852_scars', state.worldScars);
+        state.chronicle.push('World Scar: Attuned Season Totem halo (permanent).');
+      }
+      spawnBurst(totemPos.x, terrainHeight(totemPos.x, totemPos.z) + 2.4, totemPos.z, SEASONS[state.seasonIdx].accent, 14);
+      showToast(`Season Totem attuned — shifted meadow to ${SEASONS[state.seasonIdx].name}!`);
+    } else if (target.id.startsWith('tree_')) {
+      target.shake = 1.0;
+      const ty = terrainHeight(target.x, target.z);
+      spawnBurst(target.x, ty + 3.2 * target.scale, target.z, SEASONS[state.seasonIdx].accent, 12);
+      playChime(1, 0, 'triangle');
+      if (target.cooldown <= 0) {
+        target.cooldown = 12.0;
+        state.worldScars.treesShaken++;
+        saveJson('starlight_v852_scars', state.worldScars);
+        const drop = (state.worldScars.treesShaken % 2 === 0) ? 'dew' : 'clover';
+        state.inventory[drop] = (state.inventory[drop] || 0) + 1;
+        state.eco.harvestedUnits++;
+        showToast(`Shook Starlight Oak — +1 ${drop} fell from the canopy!`);
+      } else {
+        showToast('Starlight Oak rustles with falling blossoms!');
+      }
+    } else if (target.id === 'home') {
+      state.stamina = 100;
+      if (!state.worldScars.bridgeLanternsLit) {
+        state.worldScars.bridgeLanternsLit = true;
+        bridgeLanternMats.forEach((m) => { m.emissiveIntensity = 1.1; });
+        saveJson('starlight_v852_scars', state.worldScars);
+        state.chronicle.push('World Scar: Sanctuary Hearth illuminated Stone Bridge lanterns.');
+      }
+      spawnBurst(homePos.x, terrainHeight(homePos.x, homePos.z) + 1.8, homePos.z, 0x7ef0c4, 14);
+      playChime(6); showToast('Sanctuary Hearth warms you — Stamina 100% & Bridge Lanterns lit!');
+    } else if (target.id === 'pulley') {
+      if (wasmState.exports) { wasmState.liveCalls.eco++; wasmState.exports.zf_w08_eco_pulley_conserve(0, 0, 0, 180, 100, 60); }
+      state.pulleyClicks++;
+      state.pulleyHeight = Math.min(2.6, state.pulleyHeight + phys.pulleyStep);
+      spawnBurst(pulleyPos.x, terrainHeight(pulleyPos.x, pulleyPos.z) + 1.2 + state.pulleyHeight, pulleyPos.z, 0xf5d27a, 10);
+      playChime(3);
+      showToast(`Meadow Pulley lifted ${(state.pulleyHeight / 2.6 * 100).toFixed(0)}% (+${phys.pulleyStep.toFixed(2)}m · WASM conserved)`);
+    } else if (target.id === 'mycel') {
+      if (wasmState.exports) { wasmState.liveCalls.eco++; wasmState.exports.zf_w08_eco_pulley_conserve(0, 0, 0, 180, 100, 60); }
+      state.eco.healthyMycelium = Math.min(9, state.eco.healthyMycelium + phys.sporeGain);
+      livingPlants.forEach((pl) => { pl.growth = Math.min(1.0, pl.growth + 0.25); });
+      if (!state.worldScars.myceliumBloomed) {
+        state.worldScars.myceliumBloomed = true; mycelMat.emissiveIntensity = 1.1;
+        saveJson('starlight_v852_scars', state.worldScars);
+        state.chronicle.push('World Scar: Mycelium Glade permanently bloomed.');
+      }
+      spawnBurst(mycelPos.x, terrainHeight(mycelPos.x, mycelPos.z) + 1.0, mycelPos.z, 0x7ef0c4, 14);
+      playChime(5); showToast(`Mycelium nourished (+${phys.sporeGain} healthy=${state.eco.healthyMycelium}, flora boosted)`);
+    } else if (target.id === 'luna') {
+      spawnBurst(lunaPos.x, terrainHeight(lunaPos.x, lunaPos.z) + 1.8, lunaPos.z, 0xffe48a, 14);
+      playChime(6); showToast(`Luna greets you and ${state.spirit.species}! Shards: ${state.shards}/4`);
+    } else if (target.id === 'studio_music') {
+      for (let n = 0; n < phys.studioNotes; n++) playChime(n + 1, n * 0.14);
+      livingPlants.forEach((pl) => { pl.growth = Math.min(1.0, pl.growth + 0.15); });
+      spawnBurst(-14, terrainHeight(-14, 16) + 2.0, 16, 0x7ef0c4, 14);
+      showToast(`Music Pavilion played ${phys.studioNotes}-note harmony — meadow flora resonated!`);
+    } else if (target.id === 'studio_paint') {
+      state.pigmentIdx = (state.pigmentIdx + 1) % PIGMENTS.length;
+      const pg = PIGMENTS[state.pigmentIdx];
+      tunicMat.color.setHex(pg.tunic); capeMat.color.setHex(pg.cape);
+      spawnBurst(0, terrainHeight(0, 22) + 2.0, 22, pg.cape, 14);
+      playChime(4); showToast(`Painting Studio dyed cloak: ${pg.name}!`);
+    } else if (target.id === 'studio_cinema') {
+      state.cinemaIdx = (state.cinemaIdx + 1) % CINEMA_LIGHTS.length;
+      const cl = CINEMA_LIGHTS[state.cinemaIdx];
+      sunLight.position.set(34, cl.sunY, cl.sunZ);
+      skyUniforms.sunDir.value.set(34, cl.sunY, cl.sunZ).normalize();
+      renderer.toneMappingExposure = cl.exposure;
+      spawnBurst(14, terrainHeight(14, 16) + 2.0, 16, 0xf5d27a, 14);
+      playChime(5); showToast(`Cinema Stage lighting shifted to ${cl.name}!`);
+    } else if (target.id.startsWith('plant_')) {
+      const pl = target.plant;
+      if (pl.growth < 0.92) {
+        pl.growth = Math.min(1.0, pl.growth + 0.18);
+        pl.mesh.scale.setScalar(0.35 + pl.growth * 0.75);
+        spawnBurst(pl.x, terrainHeight(pl.x, pl.z) + 0.8, pl.z, pl.color, 6);
+        playChime(2); showToast(`Tended ${pl.label} (+18% growth → ${Math.round(pl.growth * 100)}%)`);
+        return;
+      }
+      pl.growth = 0.12;
+      pl.mesh.scale.setScalar(0.35 + pl.growth * 0.75);
+      state.inventory[pl.kind] = (state.inventory[pl.kind] || 0) + 1;
+      state.eco.harvestedUnits++;
+      spawnBurst(pl.x, terrainHeight(pl.x, pl.z) + 0.8, pl.z, pl.color, 12);
+      playChime(7); showToast(`Harvested ${pl.label}! (${pl.kind}: ${state.inventory[pl.kind]})`);
+      if (state.drawerOpen && state.activeTab === 'craft') renderDrawer();
+    } else {
+      state.drawerOpen = true; state.activeTab = 'story';
+      document.getElementById('drawer').classList.add('open');
+      document.getElementById('btn-drawer').classList.add('active');
+      syncTabs(); renderDrawer();
+    }
+  }
+
+  function handleWorldTap(clientX, clientY) {
+    if (state.wellnessLocked) return;
+    const rect = canvas.getBoundingClientRect();
+    pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointerNDC, camera);
+    const hits = raycaster.intersectObjects(raycastTargets, false);
+    if (!hits.length) return;
+    const hit = hits[0];
+    const meta = hit.object.userData && hit.object.userData.interactMeta;
+    // Terrain occludes buried water plane so dry ground taps don't falsely trigger river ripples
+    if (!meta || meta.id === 'terrain_occluder') return;
+    const dist = Math.hypot(player.x - hit.point.x, player.z - hit.point.z);
+    if (meta.id !== 'water' && dist > 16.0) {
+      showToast(`${meta.label} is ${Math.round(dist)}m away — walk closer to interact!`);
+      return;
+    }
+    state.raycastInteractions++;
+    executeInteraction(meta, hit.point);
+  }
+
+  function triggerInteraction() { executeInteraction(activePOI, null); }
 
   function renderDrawer() {
     const el = document.getElementById('drawer-content');
@@ -1369,9 +1725,9 @@
             <div class="metric"><div class="k">Sun-Clover (Fast)</div><div class="v">${inv.clover}</div></div>
             <div class="metric"><div class="k">Meadow Fern (Med)</div><div class="v">${inv.fern}</div></div>
             <div class="metric"><div class="k">Starlight Dew (Slow)</div><div class="v">${inv.dew}</div></div>
-            <div class="metric"><div class="k">Rings Cleared</div><div class="v">${state.ringsCleared}</div></div>
+            <div class="metric"><div class="k">Harvested / Crafted</div><div class="v">${state.eco.harvestedUnits} / ${state.eco.craftedUnits}</div></div>
           </div>
-          <p style="margin-top:8px;">Harvest mature 3D plants in the meadow or glide through Starlight Rainbow Rings to gather materials.</p>
+          <p style="margin-top:8px;">Tap or harvest mature 3D plants, shake Starlight Oaks, or glide through Rainbow Rings.</p>
         </div>
       ` + CRAFT_RECIPES.map((r) => {
         const canAfford = Object.keys(r.cost).every((k) => inv[k] >= r.cost[k]);
@@ -1386,8 +1742,9 @@
         if (!Object.keys(r.cost).every((k) => state.inventory[k] >= r.cost[k])) return;
         Object.keys(r.cost).forEach((k) => { state.inventory[k] -= r.cost[k]; });
         state.crafted[r.id] = true;
+        state.eco.craftedUnits++;
         if (r.id === 'mycel_tonic') {
-          livingPlants.forEach((pl) => { pl.growth = 1.0; });
+          livingPlants.forEach((pl) => { pl.growth = 1.0; pl.mesh.scale.setScalar(1.1); });
           state.eco.healthyMycelium = Math.min(9, state.eco.healthyMycelium + 2);
         }
         state.chronicle.push(`Crafted ${r.name} (active in 3D world).`);
@@ -1397,7 +1754,7 @@
       const h = state.hud;
       el.innerHTML = `
         <div class="card">
-          <h3>Fully Modifiable HUD (TKT-20261228)</h3>
+          <h3>Fully Modifiable HUD (Zero-Overlap)</h3>
           <p>Drag any widget in Edit Mode, or pick a preset. The 1h/20h wellness guard cannot be hidden.</p>
           <div class="choice-row">
             <button class="choice-btn ${h.preset === 'standard' ? 'selected' : ''}" data-preset="standard" type="button">Standard HUD</button>
@@ -1462,17 +1819,17 @@
           ${df.staged_preview_hash ? `<p style="margin-top:6px;font-size:13px;color:var(--mint);word-break:break-all;">Previewed (${df.staged_preview_filename}): ${df.staged_preview_hash} (HOLD remains active until DB admission)</p>` : ''}
         </div>
         <div class="card">
-          <h3>Anti-Deception Deep Integration Audit (v8.5.1)</h3>
+          <h3>Verity Anti-Deception Audit (v8.5.3)</h3>
           <div class="metric-grid">
+            <div class="metric"><div class="k">Solid Colliders</div><div class="v">${rep.solid_collision_wired ? 'PASS (' + COLLIDERS.length + ')' : 'FAIL'}</div></div>
+            <div class="metric"><div class="k">Bridge &amp; Anti-Clip</div><div class="v">${rep.bridge_deck_walkable && rep.bridge_no_river_teleport ? 'PASS (DECK)' : 'FAIL'}</div></div>
+            <div class="metric"><div class="k">Occluded Raycast</div><div class="v">${rep.raycast_occluded_world ? 'PASS (' + raycastTargets.length + ')' : 'FAIL'}</div></div>
+            <div class="metric"><div class="k">Viewport HUD Overlap</div><div class="v">${rep.hud_zero_overlap_active_viewport ? 'PASS (0 HIT)' : 'OVERLAP'}</div></div>
             <div class="metric"><div class="k">Live WASM32 Calls</div><div class="v">${wasmState.loaded ? 'LIVE (' + totalLiveWasm + ')' : 'CHECK'}</div></div>
-            <div class="metric"><div class="k">Spirit Physics Wired</div><div class="v">${rep.spirit_64_and_traits_wired ? 'PASS (64 + LIVE)' : 'FAIL'}</div></div>
-            <div class="metric"><div class="k">4-Path Skills Wired</div><div class="v">${rep.skill_tree_4path_wired ? 'PASS (LIVE)' : 'FAIL'}</div></div>
-            <div class="metric"><div class="k">Flora/Rings/Studios</div><div class="v">${rep.world_assets_wired ? 'PASS (9/3/3)' : 'FAIL'}</div></div>
-            <div class="metric"><div class="k">A11y Font / Touch</div><div class="v">${rep.a11y_font_ge_16 && rep.a11y_touch_ge_44 ? 'PASS >=16/44' : 'CHECK'}</div></div>
-            <div class="metric"><div class="k">v8.4 TRL-5 Ref Seal</div><div class="v">${wasmState.v84RefSeal}</div></div>
+            <div class="metric"><div class="k">Hits / Taps</div><div class="v">${state.collisionHits} / ${state.raycastInteractions}</div></div>
           </div>
           <div class="choice-row">
-            <button id="btn-run-tests" class="choice-btn selected" type="button">Run 9-Check Deep Audit</button>
+            <button id="btn-run-tests" class="choice-btn selected" type="button">Run 13-Check Verity Audit</button>
             <button id="btn-test-lock" class="choice-btn" type="button">Test B0 1h Sanctuary Lock</button>
           </div>
         </div>
@@ -1491,69 +1848,34 @@
       });
       document.getElementById('btn-run-tests').addEventListener('click', () => {
         const r = runPreReleaseTests();
-        showToast(r.all_pass ? 'All 9 Anti-Deception Checks PASS!' : 'Check Audit metrics.');
+        showToast(r.all_pass ? 'All 13 Verity & Physics Checks PASS!' : 'Check Audit metrics.');
         renderDrawer();
       });
       document.getElementById('btn-test-lock').addEventListener('click', () => enforceWellnessLock('Simulated 3,600s limit reached'));
     }
   }
 
-  function triggerInteraction() {
-    if (!activePOI) { showToast('Walk near a Plant, Studio, Pulley, Mycelium, Waystone, Sanctuary Hearth, or Luna.'); return; }
-    const phys = computeLivePhysics(state.spirit, { naturalist: getSkillLevel('naturalist'), artificer: getSkillLevel('artificer'), wayfarer: getSkillLevel('wayfarer'), chronicler: getSkillLevel('chronicler') }, state.crafted);
-
-    if (activePOI.id === 'home') {
-      state.stamina = 100; playChime(6); showToast('Rested at Home Sanctuary Hearth — Stamina 100%!');
-    } else if (activePOI.id === 'pulley') {
-      if (wasmState.exports) { wasmState.liveCalls.eco++; wasmState.exports.zf_w08_eco_pulley_conserve(0, 0, 0, 180, 100, 60); }
-      state.pulleyClicks++;
-      state.pulleyHeight = Math.min(2.6, state.pulleyHeight + phys.pulleyStep);
-      playChime(3);
-      showToast(`Meadow Pulley lifted ${(state.pulleyHeight / 2.6 * 100).toFixed(0)}% (+${phys.pulleyStep.toFixed(2)}m · WASM conserved)`);
-    } else if (activePOI.id === 'mycel') {
-      if (wasmState.exports) { wasmState.liveCalls.eco++; wasmState.exports.zf_w08_eco_pulley_conserve(0, 0, 0, 180, 100, 60); }
-      state.eco.healthyMycelium = Math.min(9, state.eco.healthyMycelium + phys.sporeGain);
-      livingPlants.forEach((pl) => { pl.growth = Math.min(1.0, pl.growth + 0.25); });
-      playChime(5);
-      showToast(`Mycelium nourished (+${phys.sporeGain} healthy=${state.eco.healthyMycelium}, flora boosted)`);
-    } else if (activePOI.id === 'luna') {
-      playChime(6); showToast(`Luna greets you and ${state.spirit.species}! Shards: ${state.shards}/4`);
-    } else if (activePOI.id === 'studio_music') {
-      for (let n = 0; n < phys.studioNotes; n++) playChime(n + 1, n * 0.14);
-      livingPlants.forEach((pl) => { pl.growth = Math.min(1.0, pl.growth + 0.15); });
-      showToast(`Music Pavilion played ${phys.studioNotes}-note harmony — meadow flora resonated!`);
-    } else if (activePOI.id === 'studio_paint') {
-      state.pigmentIdx = (state.pigmentIdx + 1) % PIGMENTS.length;
-      const pg = PIGMENTS[state.pigmentIdx];
-      tunicMat.color.setHex(pg.tunic); capeMat.color.setHex(pg.cape);
-      playChime(4); showToast(`Painting Studio dyed cloak: ${pg.name}!`);
-    } else if (activePOI.id === 'studio_cinema') {
-      state.cinemaIdx = (state.cinemaIdx + 1) % CINEMA_LIGHTS.length;
-      const cl = CINEMA_LIGHTS[state.cinemaIdx];
-      sunLight.position.set(34, cl.sunY, cl.sunZ);
-      skyUniforms.sunDir.value.set(34, cl.sunY, cl.sunZ).normalize();
-      renderer.toneMappingExposure = cl.exposure;
-      playChime(5); showToast(`Cinema Stage lighting shifted to ${cl.name}!`);
-    } else if (activePOI.id.startsWith('plant_')) {
-      const pl = activePOI.plant;
-      if (pl.growth < 0.92) { showToast(`${pl.label} is still growing (${Math.round(pl.growth * 100)}%).`); return; }
-      pl.growth = 0.12;
-      state.inventory[pl.kind] = (state.inventory[pl.kind] || 0) + 1;
-      playChime(7);
-      showToast(`Harvested ${pl.label}! (${pl.kind}: ${state.inventory[pl.kind]})`);
-      if (state.drawerOpen && state.activeTab === 'craft') renderDrawer();
-    } else {
-      state.drawerOpen = true; state.activeTab = 'story'; document.getElementById('drawer').classList.add('open'); document.getElementById('btn-drawer').classList.add('active'); syncTabs(); renderDrawer();
-    }
-  }
   function syncTabs() { document.querySelectorAll('.dtab').forEach((t) => t.classList.toggle('active', t.dataset.tab === state.activeTab)); }
+  function closeMobileMenu() {
+    state.mobileMenuOpen = false;
+    document.getElementById('hud-actions-tray').classList.remove('open');
+    const mm = document.getElementById('btn-mobile-menu');
+    mm.classList.remove('active'); mm.setAttribute('aria-expanded', 'false');
+  }
 
-  document.getElementById('btn-home').addEventListener('click', () => { if (!state.hudEditMode) teleportHomeSanctuary(); });
-  document.getElementById('btn-season').addEventListener('click', () => { if (!state.hudEditMode) applySeason(state.seasonIdx + 1); });
-  document.getElementById('btn-hud-edit').addEventListener('click', () => setHudEditMode(!state.hudEditMode));
+  document.getElementById('btn-mobile-menu').addEventListener('click', (e) => {
+    if (state.hudEditMode) return;
+    state.mobileMenuOpen = !state.mobileMenuOpen;
+    document.getElementById('hud-actions-tray').classList.toggle('open', state.mobileMenuOpen);
+    e.currentTarget.classList.toggle('active', state.mobileMenuOpen);
+    e.currentTarget.setAttribute('aria-expanded', String(state.mobileMenuOpen));
+  });
+  document.getElementById('btn-home').addEventListener('click', () => { if (!state.hudEditMode) { closeMobileMenu(); teleportHomeSanctuary(); } });
+  document.getElementById('btn-season').addEventListener('click', () => { if (!state.hudEditMode) { closeMobileMenu(); applySeason(state.seasonIdx + 1); } });
+  document.getElementById('btn-hud-edit').addEventListener('click', () => { closeMobileMenu(); setHudEditMode(!state.hudEditMode); });
   document.getElementById('btn-hud-done').addEventListener('click', () => setHudEditMode(false));
   document.getElementById('btn-audio').addEventListener('click', (e) => { if (state.hudEditMode) return; state.audioOn = !state.audioOn; e.currentTarget.classList.toggle('active', state.audioOn); if (state.audioOn) playChime(4); });
-  document.getElementById('btn-drawer').addEventListener('click', (e) => { if (state.hudEditMode) return; state.drawerOpen = !state.drawerOpen; document.getElementById('drawer').classList.toggle('open', state.drawerOpen); e.currentTarget.classList.toggle('active', state.drawerOpen); if (state.drawerOpen) renderDrawer(); });
+  document.getElementById('btn-drawer').addEventListener('click', (e) => { if (state.hudEditMode) return; closeMobileMenu(); state.drawerOpen = !state.drawerOpen; document.getElementById('drawer').classList.toggle('open', state.drawerOpen); e.currentTarget.classList.toggle('active', state.drawerOpen); if (state.drawerOpen) renderDrawer(); });
   document.querySelectorAll('.dtab').forEach((tab) => tab.addEventListener('click', () => { state.activeTab = tab.dataset.tab; syncTabs(); renderDrawer(); }));
   document.getElementById('interact-prompt').addEventListener('click', triggerInteraction);
   document.getElementById('btn-act').addEventListener('click', () => { if (!state.hudEditMode) triggerInteraction(); });
@@ -1572,6 +1894,7 @@
 
   document.getElementById('btn-vr').addEventListener('click', async () => {
     if (state.hudEditMode) return;
+    closeMobileMenu();
     if (navigator.xr && navigator.xr.isSessionSupported) {
       try { if (await navigator.xr.isSessionSupported('immersive-vr')) { renderer.xr.enabled = true; renderer.xr.setSession(await navigator.xr.requestSession('immersive-vr')); showToast('WebXR Stereo VR active!'); return; } } catch (_) {}
     }
@@ -1589,10 +1912,15 @@
     if (e.code === 'KeyT') teleportHomeSanctuary();
   });
   window.addEventListener('keyup', (e) => { keys[e.code] = false; });
-  canvas.addEventListener('pointerdown', (e) => { if (state.hudEditMode) return; draggingCam = true; lastDragX = e.clientX; lastDragY = e.clientY; });
+  canvas.addEventListener('pointerdown', (e) => {
+    if (state.hudEditMode) return;
+    closeMobileMenu();
+    draggingCam = true; pointerMoved = false;
+    dragStartX = lastDragX = e.clientX; dragStartY = lastDragY = e.clientY;
+  });
   window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); applyHudConfig(); });
 
-  let lastT = performance.now();
+  let lastT = performance.now(), waterStepTimer = 0;
   function animate(now) {
     const rawMs = now - lastT;
     state.lastFrameMs = state.lastFrameMs * 0.9 + Math.min(50, Math.max(1, rawMs)) * 0.1;
@@ -1628,15 +1956,29 @@
       if (keys['KeyA'] || keys['ArrowLeft'] || dpadDirs.left) strafe -= 1;
       if (keys['KeyD'] || keys['ArrowRight'] || dpadDirs.right) strafe += 1;
       const moving = fwd !== 0 || strafe !== 0;
-      const gyHere = terrainHeight(player.x, player.z);
-      const inWater = player.onGround && gyHere < 0.05;
+      const surfHere = getSurfaceHeight(player.x, player.z, player.y);
+      const inWater = player.onGround && surfHere < 0.05;
       if (moving) {
         const len = Math.hypot(fwd, strafe); fwd /= len; strafe /= len;
         const baseSpd = player.gliding ? phys.glideSpeed : (inWater ? 6.8 * phys.waterSpeedMul : 6.8);
         const sinY = Math.sin(player.camYaw), cosY = Math.cos(player.camYaw);
         const vx = (-sinY * fwd + cosY * strafe) * baseSpd, vz = (-cosY * fwd - sinY * strafe) * baseSpd;
-        player.x = Math.max(-58, Math.min(58, player.x + vx * dt)); player.z = Math.max(-58, Math.min(58, player.z + vz * dt));
+        const res = resolveSolidCollisions(player.x + vx * dt, player.z + vz * dt, PLAYER_RADIUS, player.y);
+        player.x = res.x; player.z = res.z;
+        if (res.hit) {
+          state.collisionHits++;
+          if (now - state.lastBumpMs > 420) {
+            state.lastBumpMs = now;
+            if (res.hit.kind === 'tree' && res.hit.ref) { res.hit.ref.shake = 0.7; playChime(0, 0, 'triangle'); }
+            else if (res.hit.kind === 'luna') { playChime(6); }
+            else { playChime(1, 0, 'triangle'); }
+          }
+        }
         player.yaw = Math.atan2(vx, vz); player.walkPhase += dt * 9.5;
+        if (inWater) {
+          waterStepTimer += dt;
+          if (waterStepTimer > 0.36) { waterStepTimer = 0; spawnWaterRipple(player.x, player.z); }
+        }
       }
 
       const qx = Math.max(0, Math.round(player.x + 64)), qz = Math.max(0, Math.round(player.z + 64));
@@ -1655,70 +1997,100 @@
           if (!player.onGround || player.gliding) { player.gliding = true; player.vy = Math.min(phys.thermalCap, player.vy + phys.thermalAccel * dt); }
         }
       }
+      const gy = getSurfaceHeight(player.x, player.z, player.y);
       if (!player.onGround) {
         player.vy += (player.gliding ? phys.glideSink : -20.0) * dt;
         player.y += player.vy * dt;
         if (player.gliding) state.stamina = Math.max(5, state.stamina - (inThermal ? 0 : 8 * dt));
+        if (player.y <= gy) { player.y = gy; player.vy = 0; player.onGround = true; player.gliding = false; }
       } else {
+        player.y += (gy - player.y) * Math.min(1, dt * 18);
         state.stamina = Math.min(100, state.stamina + phys.staminaRegen * dt);
       }
-
-      const gy = terrainHeight(player.x, player.z);
-      if (player.y <= gy) { player.y = gy; player.vy = 0; player.onGround = true; player.gliding = false; }
 
       playerGroup.position.set(player.x, player.y, player.z); playerGroup.rotation.y = player.yaw;
       const swing = moving && player.onGround ? Math.sin(player.walkPhase) * 0.55 : 0;
       pLegL.rotation.x = swing; pLegR.rotation.x = -swing; pArmL.rotation.x = -swing * 0.7; pArmR.rotation.x = swing * 0.7;
-      capePivot.rotation.x = (player.gliding ? 0.55 : moving ? 0.25 : 0.08) + Math.sin(now * 0.004) * 0.07;
+      capePivot.rotation.x = (player.gliding ? 0.52 : moving ? 0.24 : 0.06) + Math.sin(now * 0.004) * 0.06;
+      capeLowerPivot.rotation.x = (moving ? 0.22 : 0.05) + Math.cos(now * 0.006) * 0.08;
       gliderMesh.visible = player.gliding;
 
-      // Smooth Spirit Companion follow
       const targetSX = player.x + Math.cos(player.yaw) * 1.7;
       const targetSZ = player.z - Math.sin(player.yaw) * 1.7;
       spiritPos.x += (targetSX - spiritPos.x) * Math.min(1, dt * 4.5);
       spiritPos.z += (targetSZ - spiritPos.z) * Math.min(1, dt * 4.5);
-      const sGround = terrainHeight(spiritPos.x, spiritPos.z);
+      const sGround = getSurfaceHeight(spiritPos.x, spiritPos.z, player.y);
       const bob = state.hud.reducedMotion ? 0 : Math.abs(Math.sin(now * 0.0042)) * (state.spirit.style === 'wings' ? 0.55 : 0.22);
       spiritPos.y = sGround + (state.spirit.style === 'wings' ? 1.15 : 0.05) + bob;
       spiritGroup.position.set(spiritPos.x, spiritPos.y, spiritPos.z);
       spiritGroup.rotation.y = Math.atan2(player.x - spiritPos.x, player.z - spiritPos.z);
       if (spiritAuraRing && !state.hud.reducedMotion) spiritAuraRing.rotation.z = now * 0.002;
 
-      // Live 3-speed living botany growth
+      for (const tr of interactiveTrees) {
+        if (tr.cooldown > 0) tr.cooldown = Math.max(0, tr.cooldown - dt);
+        if (tr.shake > 0.01) {
+          tr.shake *= Math.pow(0.06, dt);
+          tr.group.rotation.z = Math.sin(now * 0.045) * 0.08 * tr.shake;
+          tr.group.rotation.x = Math.cos(now * 0.038) * 0.05 * tr.shake;
+        } else {
+          tr.group.rotation.z = 0; tr.group.rotation.x = 0;
+        }
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.life -= dt;
+        if (p.life <= 0) { scene.remove(p.mesh); particles.splice(i, 1); continue; }
+        p.vy -= 5.8 * dt;
+        p.mesh.position.x += p.vx * dt; p.mesh.position.y += p.vy * dt; p.mesh.position.z += p.vz * dt;
+        p.mesh.rotation.y += dt * 4.0;
+        p.mesh.material.opacity = p.life / p.maxLife;
+      }
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const rp = ripples[i];
+        rp.life -= dt * 0.9;
+        if (rp.life <= 0) { scene.remove(rp.mesh); ripples.splice(i, 1); continue; }
+        const sc = 1.0 + (1.0 - rp.life) * 5.2;
+        rp.mesh.scale.set(sc, sc, 1);
+        rp.mesh.material.opacity = rp.life * 0.75;
+      }
+
       for (const pl of livingPlants) {
         if (pl.growth < 1.0) {
           pl.growth = Math.min(1.0, pl.growth + pl.rate * phys.plantGrowthMul * dt);
           pl.mesh.scale.setScalar(0.35 + pl.growth * 0.75);
+        } else if (!state.hud.reducedMotion) {
+          pl.bloom.rotation.y = now * 0.002;
         }
       }
 
-      // Live Starlight Rainbow Rings fly-through check
       for (const rr of rainbowRings) {
         if (rr.cooldown > 0) rr.cooldown = Math.max(0, rr.cooldown - dt);
         const dist = Math.hypot(player.x - rr.x, player.y + 1.2 - rr.y, player.z - rr.z);
         if (rr.cooldown <= 0 && dist < 3.6 * phys.senseMul) {
-          rr.cooldown = 6.0;
-          state.ringsCleared++;
-          state.stamina = Math.min(100, state.stamina + 25);
-          state.inventory.dew++;
+          rr.cooldown = 6.0; state.ringsCleared++;
+          state.stamina = Math.min(100, state.stamina + 25); state.inventory.dew++;
+          spawnBurst(rr.x, rr.y, rr.z, 0xffe46b, 16);
           playChime(5); playChime(7, 0.12);
-          showToast(`Glided through Starlight Ring! +25% Stamina & +1 Starlight Dew`);
+          showToast('Glided through Starlight Ring! +25% Stamina & +1 Starlight Dew');
         }
       }
 
       shardPositions.forEach((sp, i) => {
         const m = shardMeshes[i];
         if (!sp.collected) {
-          m.rotation.y = now * 0.002 + i; m.position.y = terrainHeight(sp.x, sp.z) + 1.45 + Math.sin(now * 0.003 + i) * 0.22;
+          m.rotation.y = now * 0.002 + i; m.position.y = getSurfaceHeight(sp.x, sp.z) + 1.45 + Math.sin(now * 0.003 + i) * 0.22;
           if (Math.hypot(player.x - sp.x, player.z - sp.z) < 2.3 * phys.senseMul) {
             sp.collected = true; m.visible = false; state.shards++; state.skillPoints++;
+            spawnBurst(sp.x, m.position.y, sp.z, 0xffe885, 16);
             document.getElementById('pip-shards').textContent = `${state.shards}/4`; playChime(7); showToast(`Collected ${sp.name}! (+1 Skill Point)`);
           }
         }
       });
 
       basket.position.y = 0.8 + state.pulleyHeight; wheel.rotation.z = state.pulleyHeight * 2.5;
-      guideCrystal.rotation.y = now * 0.0022; guideCrystal.position.y = 2.05 + (state.hud.reducedMotion ? 0 : Math.sin(now * 0.003) * 0.14);
+      guideCrystal.rotation.y = now * 0.0022; guideCrystal.position.y = 2.08 + (state.hud.reducedMotion ? 0 : Math.sin(now * 0.003) * 0.14);
+      totemOrb.rotation.y = -now * 0.002; totemOrb.position.y = 2.45 + (state.hud.reducedMotion ? 0 : Math.cos(now * 0.003) * 0.12);
       hearthLantern.rotation.y = -now * 0.002;
       thermalMeshes.forEach((tm, idx) => { tm.rotation.y = now * 0.0012 * (idx % 2 === 0 ? 1 : -1); });
       waterMesh.position.y = -0.18 + (state.hud.reducedMotion ? 0 : Math.sin(now * 0.0018) * 0.05);
@@ -1739,11 +2111,20 @@
         if (d < it.r * phys.senseMul && d < bestD) { bestD = d; activePOI = it; }
       }
       const pEl = document.getElementById('interact-prompt');
-      if (activePOI) { document.getElementById('interact-label').textContent = `Press E — ${activePOI.label}`; pEl.classList.add('visible'); }
-      else pEl.classList.remove('visible');
+      if (activePOI) {
+        document.getElementById('interact-label').textContent = `Tap / E — ${activePOI.label}`;
+        pEl.classList.add('visible');
+        targetRing.visible = true;
+        targetRing.position.set(activePOI.x, getSurfaceHeight(activePOI.x, activePOI.z) + 0.12, activePOI.z);
+        const sPulse = 1.0 + (state.hud.reducedMotion ? 0 : Math.sin(now * 0.006) * 0.12);
+        targetRing.scale.set(sPulse, sPulse, 1);
+      } else {
+        pEl.classList.remove('visible');
+        targetRing.visible = false;
+      }
 
       camera.position.lerp(computeCameraTarget(), 0.14);
-      camera.lookAt(player.x - Math.sin(player.camYaw) * 6.0, player.y + 2.1, player.z - Math.cos(player.camYaw) * 6.0);
+      camera.lookAt(player.x - Math.sin(player.camYaw) * 6.0, player.y + 1.9, player.z - Math.cos(player.camYaw) * 6.0);
 
       const deg = (((-player.camYaw * 180 / Math.PI) % 360) + 360) % 360;
       const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
@@ -1754,17 +2135,22 @@
     renderer.render(scene, camera);
   }
 
-  // Dynamic Anti-Deception Audit Hook (Zero hardcoded FM-36A booleans)
   window.__STARLIGHT_AUDIT__ = () => {
     const rep = runPreReleaseTests();
     const visibleHudText = (document.getElementById('hud-compass').textContent + ' ' + document.getElementById('hud-spirit-badge').textContent).toLowerCase();
     return {
-      version: '8.5.1-deep-integrated-testing',
-      v84_live_trl5_seal: wasmState.v84RefSeal,
+      version: '8.5.3-verity-remediated-interactive',
+      v851_live_trl5_seal: wasmState.v851RefSeal,
       render_backend: 'webgl_3d_threejs',
       wasm_loaded: wasmState.loaded,
       wasm_parity_passed: wasmState.parityPassed,
       wasm_live_calls: { ...wasmState.liveCalls },
+      solid_collider_count: COLLIDERS.length,
+      raycast_target_count: raycastTargets.length,
+      collision_hits: state.collisionHits,
+      raycast_interactions: state.raycastInteractions,
+      world_scars: { ...state.worldScars },
+      eco_accounting: { ...state.eco },
       legal_hold_davis_farmland: LEGAL_HOLD_DB.davis_farmland_integration.status,
       davis_farmland_cleared: isPartnerLegallyCleared(LEGAL_HOLD_DB.davis_farmland_integration),
       davis_farmland_hud_leak_hits: (visibleHudText.match(/davis|farmland|pink monkey|cowabunga/g) || []).length,
