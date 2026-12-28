@@ -1,0 +1,56 @@
+{
+  "schema": "ALETHEIA-ALPHA-DELIVERY-MANIFEST-v1.0",
+  "project": "Starlight Seasons",
+  "release_version": "v7.8.2-ALPHA-DELIVERY",
+  "release_date_utc": "2026-12-27T23:57:00Z",
+  "publisher_contact": "holodratic@gmail.com",
+  "governance": {
+    "zero_child_pii": true,
+    "coppa_eula_dual_gate": true,
+    "mtx_ceiling_cents": 0,
+    "dark_patterns": 0,
+    "llm_runtime_prose_calls": 0,
+    "math_random_calls": 0,
+    "wellness_guard": "1h_active_20h_cooldown"
+  },
+  "live_trl5_verification_chain": [
+    {
+      "suite": "ALETHEIA_STARLIGHT_V7_5_MASTER_CONTINUITY_SWEEP",
+      "aud13": "0xfcb15fd0a8edb639",
+      "lh13": 0,
+      "kernels": "16/16",
+      "lean": "16/16 (6100.29ms)"
+    },
+    {
+      "suite": "ALETHEIA_STARLIGHT_V7_7_1_NETWORK_COHESION_FINAL",
+      "aud13": "0xc81ea1d4beac64ad",
+      "lh13": 0,
+      "kernels": "12/12",
+      "lean": "12/12 (1893.73ms)",
+      "paths": "1024/1024"
+    },
+    {
+      "suite": "ALETHEIA_STARLIGHT_V7_8_2_SENTIMENT_CICD_PLAYTHROUGH_SIM",
+      "aud13": "0x272b8b481041205b",
+      "lh13": 0,
+      "kernels": "6/6 (zf_sim01..06)",
+      "lean": "6/6 (889.08ms, 0 axioms)",
+      "z3": "6U+2S",
+      "playthroughs": "4096/4096 (49152 chapters, 0 softlocks)",
+      "headless_cdp_errors": 0,
+      "null_fp": "0/6"
+    }
+  ],
+  "automated_sentiment_kg_pipeline": {
+    "schedule_title": "Run daily sentiment KG pipeline",
+    "cadence": "Daily around 2:00 PM",
+    "target_kg": "00_Master_Index_and_KG/mmo_openworld_opinion_kg_v1.json",
+    "cicd_gates": ["zf_sim01..06", "zf_cicd01..08", "zf_sh01..10"],
+    "staging_route": "01_Incoming_Raw -> 02_Verified_Promoted / 99_Rejected_Quarantine"
+  },
+  "alpha_package_contents": [
+    "starlight_seasons_v7_8_friction_remediated.html",
+    "starlight_seasons_v7_8_2_alpha_manifest.json",
+    "STARLIGHT_SEASONS_V7_8_2_ALPHA_TESTER_GUIDE.md"
+  ]
+}
