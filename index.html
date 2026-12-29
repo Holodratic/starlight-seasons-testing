@@ -14,8 +14,10 @@ h1{font-size:24px;font-weight:700;margin-bottom:6px;color:#2c1f14}
 label.chk{display:flex;align-items:flex-start;gap:12px;min-height:48px;cursor:pointer;margin-top:8px}
 label.chk input{width:22px;height:22px;margin-top:2px;flex-shrink:0}
 label.field{display:block;font-weight:700;margin-bottom:6px;font-size:16px}
-input[type=password]{width:100%;min-height:48px;padding:12px 14px;border-radius:12px;border:1.5px solid #9d7532;background:#fffaf0;color:#2c1f14;font-size:16px;margin-bottom:14px}
-button{width:100%;min-height:50px;border:1.5px solid #8f5c1a;border-radius:12px;background:linear-gradient(180deg,#f3e2be 0%,#dfc083 100%);color:#2c1f14;font-size:17px;font-weight:700;cursor:pointer}
+.pw-row{display:flex;gap:8px;margin-bottom:14px}
+.pw-row input{flex:1;min-height:48px;padding:12px 14px;border-radius:12px;border:1.5px solid #9d7532;background:#fffaf0;color:#2c1f14;font-size:16px}
+.pw-toggle{min-height:48px;min-width:68px;padding:0 12px;border-radius:12px;border:1.5px solid #9d7532;background:#f3e2be;color:#2c1f14;font-size:15px;font-weight:700;cursor:pointer}
+button.go{width:100%;min-height:50px;border:1.5px solid #8f5c1a;border-radius:12px;background:linear-gradient(180deg,#f3e2be 0%,#dfc083 100%);color:#2c1f14;font-size:17px;font-weight:700;cursor:pointer}
 button:disabled{opacity:.55;cursor:not-allowed}
 .status{margin-top:14px;min-height:24px;font-size:16px;color:#6e4714}
 .err{color:#9b1c1c}
@@ -33,15 +35,19 @@ Runs locally in your browser with zero accounts, zero personal data collection, 
 </div>
 <form id="gateForm" autocomplete="off">
 <label class="field" for="pw">Tester Password</label>
-<input id="pw" type="password" placeholder="Enter shared password" required>
-<button id="unlockBtn" type="submit">Unlock &amp; Enter Valley</button>
+<div class="pw-row">
+<input id="pw" type="password" placeholder="Enter shared password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+<button id="pwToggle" class="pw-toggle" type="button" aria-label="Show password">Show</button>
+</div>
+<button id="unlockBtn" class="go" type="submit">Unlock &amp; Enter Valley</button>
 </form>
 <p id="status" class="status" role="status" aria-live="polite"></p>
-<p class="note">Protected by client-side AES-256-GCM decryption.</p>
+<p class="note">Unlocks locally inside your browser.</p>
 </main>
 <script>
 (function(){
- const form=document.getElementById('gateForm'),pwEl=document.getElementById('pw'),eulaEl=document.getElementById('eula1'),btn=document.getElementById('unlockBtn'),st=document.getElementById('status');
+ const form=document.getElementById('gateForm'),pwEl=document.getElementById('pw'),tog=document.getElementById('pwToggle'),eulaEl=document.getElementById('eula1'),btn=document.getElementById('unlockBtn'),st=document.getElementById('status');
+ tog.addEventListener('click',function(){const show=pwEl.type==='password';pwEl.type=show?'text':'password';tog.textContent=show?'Hide':'Show';});
  function b64ToBytes(s){const b=atob(s),o=new Uint8Array(b.length);for(let i=0;i<b.length;i++)o[i]=b.charCodeAt(i);return o;}
  form.addEventListener('submit',async function(ev){
   ev.preventDefault();st.className='status';
