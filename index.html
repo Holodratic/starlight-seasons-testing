@@ -3,29 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Starlight Seasons — Private Tester Access</title>
+<title>Starlight Seasons — Private Tester Gate</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:20px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:16px;line-height:1.5;color:#f3f6ff;background:radial-gradient(circle at 20% 20%,#1b2c4e 0%,#0b1324 65%,#060a14 100%)}
-.card{width:100%;max-width:440px;background:rgba(16,25,44,.92);border:1px solid rgba(164,194,255,.28);border-radius:18px;padding:26px 24px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
-h1{font-size:22px;font-weight:700;margin-bottom:6px;color:#fff}
-.sub{font-size:16px;color:#c2d2f2;margin-bottom:18px}
-.eula{background:rgba(255,255,255,.05);border:1px solid rgba(164,194,255,.2);border-radius:12px;padding:12px 14px;margin-bottom:16px;font-size:16px;color:#dbe6ff}
+body{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:20px;font-family:'Palatino Linotype','Book Antiqua',Palatino,Georgia,serif;font-size:16px;line-height:1.5;color:#2c1f14;background:radial-gradient(circle at 25% 20%,#4a3826 0%,#261b12 65%,#17100a 100%)}
+.card{width:100%;max-width:460px;background:linear-gradient(165deg,#faf3e4 0%,#ede0c8 100%);border:2px solid #c59a4a;border-radius:18px;padding:28px 24px;box-shadow:0 18px 48px rgba(0,0,0,.48),inset 0 0 28px rgba(197,154,74,.2)}
+h1{font-size:24px;font-weight:700;margin-bottom:6px;color:#2c1f14}
+.sub{font-size:16px;color:#543e29;margin-bottom:16px}
+.eula{background:rgba(197,154,74,.14);border:1.5px solid #b6893a;border-radius:12px;padding:12px 14px;margin-bottom:16px;font-size:16px;color:#2c1f14}
 label.chk{display:flex;align-items:flex-start;gap:12px;min-height:48px;cursor:pointer;margin-top:8px}
 label.chk input{width:22px;height:22px;margin-top:2px;flex-shrink:0}
-label.field{display:block;font-weight:600;margin-bottom:6px;font-size:16px}
-input[type=password]{width:100%;min-height:48px;padding:12px 14px;border-radius:12px;border:1px solid rgba(164,194,255,.35);background:#0c1528;color:#fff;font-size:16px;margin-bottom:14px}
-button{width:100%;min-height:50px;border:none;border-radius:12px;background:linear-gradient(135deg,#5aa2ff,#7f7bff);color:#060c1a;font-size:17px;font-weight:700;cursor:pointer}
+label.field{display:block;font-weight:700;margin-bottom:6px;font-size:16px}
+input[type=password]{width:100%;min-height:48px;padding:12px 14px;border-radius:12px;border:1.5px solid #9d7532;background:#fffaf0;color:#2c1f14;font-size:16px;margin-bottom:14px}
+button{width:100%;min-height:50px;border:1.5px solid #8f5c1a;border-radius:12px;background:linear-gradient(180deg,#f3e2be 0%,#dfc083 100%);color:#2c1f14;font-size:17px;font-weight:700;cursor:pointer}
 button:disabled{opacity:.55;cursor:not-allowed}
-.status{margin-top:14px;min-height:24px;font-size:16px;color:#ffd280}
-.err{color:#ff9494}
-.note{margin-top:14px;font-size:16px;color:#9eb3dc}
+.status{margin-top:14px;min-height:24px;font-size:16px;color:#6e4714}
+.err{color:#9b1c1c}
+.note{margin-top:12px;font-size:16px;color:#5a432d}
 </style>
 </head>
 <body>
 <main class="card">
-<h1>Starlight Seasons — Tester Preview</h1>
-<p class="sub">No account or email required. Enter the testing password shared with you.</p>
+<h1>&#10022; Starlight Seasons</h1>
+<p class="sub">No account or email required. Enter the testing password shared with you to open the valley.</p>
 <div class="eula">
 <strong>Zero-PII Testing Notice (EULA 1)</strong><br>
 Runs locally in your browser with zero accounts, zero personal data collection, and zero in-app purchases.
@@ -34,57 +34,29 @@ Runs locally in your browser with zero accounts, zero personal data collection, 
 <form id="gateForm" autocomplete="off">
 <label class="field" for="pw">Tester Password</label>
 <input id="pw" type="password" placeholder="Enter shared password" required>
-<button id="unlockBtn" type="submit">Unlock &amp; Play</button>
+<button id="unlockBtn" type="submit">Unlock &amp; Enter Valley</button>
 </form>
 <p id="status" class="status" role="status" aria-live="polite"></p>
 <p class="note">Protected by client-side AES-256-GCM decryption.</p>
 </main>
 <script>
 (function(){
-  const form = document.getElementById('gateForm');
-  const pwEl = document.getElementById('pw');
-  const eulaEl = document.getElementById('eula1');
-  const btn = document.getElementById('unlockBtn');
-  const st = document.getElementById('status');
-  function b64ToBytes(s){
-    const bin = atob(s);
-    const out = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-    return out;
-  }
-  form.addEventListener('submit', async function(ev){
-    ev.preventDefault();
-    st.className = 'status';
-    if (!eulaEl.checked){ st.className = 'status err'; st.textContent = 'Please check EULA 1 first.'; return; }
-    const pw = pwEl.value.trim();
-    if (!pw){ st.className = 'status err'; st.textContent = 'Please enter the tester password.'; return; }
-    btn.disabled = true;
-    st.textContent = 'Unlocking private build...';
-    try {
-      const resp = await fetch('./payload.enc.json', { cache: 'no-store' });
-      if (!resp.ok) throw new Error('PAYLOAD_FETCH_FAILED');
-      const pkg = await resp.json();
-      const enc = new TextEncoder();
-      const baseKey = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveKey']);
-      const aesKey = await crypto.subtle.deriveKey(
-        { name: 'PBKDF2', salt: b64ToBytes(pkg.salt), iterations: pkg.iterations, hash: 'SHA-256' },
-        baseKey,
-        { name: 'AES-GCM', length: 256 },
-        false,
-        ['decrypt']
-      );
-      const plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBytes(pkg.iv) }, aesKey, b64ToBytes(pkg.ct));
-      const html = new TextDecoder().decode(plainBuf);
-      pwEl.value = '';
-      document.open();
-      document.write(html);
-      document.close();
-    } catch (e) {
-      st.className = 'status err';
-      st.textContent = 'Incorrect password or unable to unlock. Please try again.';
-      btn.disabled = false;
-    }
-  });
+ const form=document.getElementById('gateForm'),pwEl=document.getElementById('pw'),eulaEl=document.getElementById('eula1'),btn=document.getElementById('unlockBtn'),st=document.getElementById('status');
+ function b64ToBytes(s){const b=atob(s),o=new Uint8Array(b.length);for(let i=0;i<b.length;i++)o[i]=b.charCodeAt(i);return o;}
+ form.addEventListener('submit',async function(ev){
+  ev.preventDefault();st.className='status';
+  if(!eulaEl.checked){st.className='status err';st.textContent='Please check EULA 1 first.';return;}
+  const pw=pwEl.value.trim();if(!pw){st.className='status err';st.textContent='Please enter the tester password.';return;}
+  btn.disabled=true;st.textContent='Unlocking private build...';
+  try{
+   const resp=await fetch('./payload.enc.json',{cache:'no-store'});if(!resp.ok)throw new Error('FETCH');
+   const pkg=await resp.json(),enc=new TextEncoder();
+   const bk=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);
+   const ak=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64ToBytes(pkg.salt),iterations:pkg.iterations,hash:'SHA-256'},bk,{name:'AES-GCM',length:256},false,['decrypt']);
+   const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64ToBytes(pkg.iv)},ak,b64ToBytes(pkg.ct));
+   const html=new TextDecoder().decode(pt);pwEl.value='';document.open();document.write(html);document.close();
+  }catch(e){st.className='status err';st.textContent='Incorrect password or unable to unlock. Please try again.';btn.disabled=false;}
+ });
 })();
 </script>
 </body>
