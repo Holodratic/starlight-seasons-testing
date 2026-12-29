@@ -1,68 +1,64 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Starlight Seasons — Private Tester Gate</title>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Starlight Seasons — Playtest Access</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:20px;font-family:'Palatino Linotype','Book Antiqua',Palatino,Georgia,serif;font-size:16px;line-height:1.5;color:#2c1f14;background:radial-gradient(circle at 25% 20%,#4a3826 0%,#261b12 65%,#17100a 100%)}
-.card{width:100%;max-width:460px;background:linear-gradient(165deg,#faf3e4 0%,#ede0c8 100%);border:2px solid #c59a4a;border-radius:18px;padding:28px 24px;box-shadow:0 18px 48px rgba(0,0,0,.48),inset 0 0 28px rgba(197,154,74,.2)}
-h1{font-size:24px;font-weight:700;margin-bottom:6px;color:#2c1f14}
-.sub{font-size:16px;color:#543e29;margin-bottom:16px}
-.eula{background:rgba(197,154,74,.14);border:1.5px solid #b6893a;border-radius:12px;padding:12px 14px;margin-bottom:16px;font-size:16px;color:#2c1f14}
-label.chk{display:flex;align-items:flex-start;gap:12px;min-height:48px;cursor:pointer;margin-top:8px}
-label.chk input{width:22px;height:22px;margin-top:2px;flex-shrink:0}
-label.field{display:block;font-weight:700;margin-bottom:6px;font-size:16px}
-.pw-row{display:flex;gap:8px;margin-bottom:14px}
-.pw-row input{flex:1;min-height:48px;padding:12px 14px;border-radius:12px;border:1.5px solid #9d7532;background:#fffaf0;color:#2c1f14;font-size:16px}
-.pw-toggle{min-height:48px;min-width:68px;padding:0 12px;border-radius:12px;border:1.5px solid #9d7532;background:#f3e2be;color:#2c1f14;font-size:15px;font-weight:700;cursor:pointer}
-button.go{width:100%;min-height:50px;border:1.5px solid #8f5c1a;border-radius:12px;background:linear-gradient(180deg,#f3e2be 0%,#dfc083 100%);color:#2c1f14;font-size:17px;font-weight:700;cursor:pointer}
-button:disabled{opacity:.55;cursor:not-allowed}
-.status{margin-top:14px;min-height:24px;font-size:16px;color:#6e4714}
-.err{color:#9b1c1c}
-.note{margin-top:12px;font-size:16px;color:#5a432d}
+  *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  body{min-height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 20%,#1b2d42,#0b131d 70%);color:#f6eedc;padding:20px}
+  .gate{width:min(420px,100%);background:rgba(16,28,42,0.92);border:1px solid rgba(245,210,122,0.4);border-radius:18px;padding:26px 22px;box-shadow:0 20px 56px rgba(0,0,0,0.55)}
+  h1{font-size:24px;color:#f5d27a;margin-bottom:8px;text-align:center}
+  p{font-size:14px;color:#c7d3df;line-height:1.45;margin-bottom:16px;text-align:center}
+  .pw-row{display:flex;gap:8px;margin-bottom:12px}
+  input{flex:1;min-height:46px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,0.22);background:rgba(255,255,255,0.08);color:#fff;font-size:16px}
+  button{min-height:46px;padding:0 16px;border-radius:10px;border:1px solid rgba(245,210,122,0.65);background:#e7be62;color:#1b1408;font-size:15px;font-weight:700;cursor:pointer}
+  button.sec{background:rgba(255,255,255,0.08);color:#f5d27a;border-color:rgba(245,210,122,0.35)}
+  #unlock-btn{width:100%}
+  #status{margin-top:12px;font-size:13px;color:#7ef0c4;text-align:center;min-height:18px}
+  #status.err{color:#ff9b8a}
 </style>
 </head>
 <body>
-<main class="card">
-<h1>&#10022; Starlight Seasons</h1>
-<p class="sub">No account or email required. Enter the testing password shared with you to open the valley.</p>
-<div class="eula">
-<strong>Zero-PII Testing Notice (EULA 1)</strong><br>
-Runs locally in your browser with zero accounts, zero personal data collection, and zero in-app purchases.
-<label class="chk"><input id="eula1" type="checkbox"><span>I agree to EULA 1 (local-only private testing).</span></label>
+<div class="gate">
+  <h1>Starlight Seasons</h1>
+  <p>Enter your playtest password to unlock the 3D world. Zero accounts and zero personal data collected.</p>
+  <div class="pw-row">
+    <input id="pw" type="password" placeholder="Playtest password" autocomplete="current-password" />
+    <button id="toggle-pw" class="sec" type="button">Show</button>
+  </div>
+  <button id="unlock-btn" type="button">Enter Starlight Meadow</button>
+  <div id="status"></div>
 </div>
-<form id="gateForm" autocomplete="off">
-<label class="field" for="pw">Tester Password</label>
-<div class="pw-row">
-<input id="pw" type="password" placeholder="Enter shared password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
-<button id="pwToggle" class="pw-toggle" type="button" aria-label="Show password">Show</button>
-</div>
-<button id="unlockBtn" class="go" type="submit">Unlock &amp; Enter Valley</button>
-</form>
-<p id="status" class="status" role="status" aria-live="polite"></p>
-<p class="note">Unlocks locally inside your browser.</p>
-</main>
 <script>
 (function(){
- const form=document.getElementById('gateForm'),pwEl=document.getElementById('pw'),tog=document.getElementById('pwToggle'),eulaEl=document.getElementById('eula1'),btn=document.getElementById('unlockBtn'),st=document.getElementById('status');
- tog.addEventListener('click',function(){const show=pwEl.type==='password';pwEl.type=show?'text':'password';tog.textContent=show?'Hide':'Show';});
- function b64ToBytes(s){const b=atob(s),o=new Uint8Array(b.length);for(let i=0;i<b.length;i++)o[i]=b.charCodeAt(i);return o;}
- form.addEventListener('submit',async function(ev){
-  ev.preventDefault();st.className='status';
-  if(!eulaEl.checked){st.className='status err';st.textContent='Please check EULA 1 first.';return;}
-  const pw=pwEl.value.trim();if(!pw){st.className='status err';st.textContent='Please enter the tester password.';return;}
-  btn.disabled=true;st.textContent='Unlocking private build...';
-  try{
-   const resp=await fetch('./payload.enc.json',{cache:'no-store'});if(!resp.ok)throw new Error('FETCH');
-   const pkg=await resp.json(),enc=new TextEncoder();
-   const bk=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);
-   const ak=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64ToBytes(pkg.salt),iterations:pkg.iterations,hash:'SHA-256'},bk,{name:'AES-GCM',length:256},false,['decrypt']);
-   const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64ToBytes(pkg.iv)},ak,b64ToBytes(pkg.ct));
-   const html=new TextDecoder().decode(pt);pwEl.value='';document.open();document.write(html);document.close();
-  }catch(e){st.className='status err';st.textContent='Incorrect password or unable to unlock. Please try again.';btn.disabled=false;}
- });
+  const pw = document.getElementById('pw');
+  const tog = document.getElementById('toggle-pw');
+  const btn = document.getElementById('unlock-btn');
+  const st = document.getElementById('status');
+  tog.onclick = () => { pw.type = (pw.type === 'password') ? 'text' : 'password'; tog.textContent = (pw.type === 'password') ? 'Show' : 'Hide'; };
+  const b64u = (s) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  async function unlock() {
+    const pass = pw.value.trim();
+    if (!pass) { st.className = 'err'; st.textContent = 'Please enter the playtest password.'; return; }
+    btn.disabled = true; st.className = ''; st.textContent = 'Unlocking...';
+    try {
+      const resp = await fetch('./payload.enc.json', { cache: 'no-store' });
+      const pkg = await resp.json();
+      const baseKey = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+      const aesKey = await crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt: b64u(pkg.salt_b64), iterations: pkg.iter, hash: 'SHA-256' },
+        baseKey, { name: 'AES-GCM', length: 256 }, false, ['decrypt']
+      );
+      const plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u(pkg.iv_b64) }, aesKey, b64u(pkg.ct_b64));
+      const decoded = new TextDecoder().decode(plainBuf);
+      document.open(); document.write(decoded); document.close();
+    } catch (err) {
+      btn.disabled = false; st.className = 'err'; st.textContent = 'Incorrect password or decryption failed.';
+    }
+  }
+  btn.onclick = unlock;
+  pw.addEventListener('keydown', (e) => { if (e.key === 'Enter') unlock(); });
 })();
 </script>
 </body>
